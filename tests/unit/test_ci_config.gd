@@ -8,6 +8,10 @@ const WORKFLOW_PATH := "res://.github/workflows/phase-build.yml"
 static func run(t: RefCounted) -> void:
 	print("[Suite] Sub-Phase 0.3 — Export Presets & On-Demand CI Config")
 
+	t.assert_true(
+		bool(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc", false)),
+		"ETC2/ASTC VRAM compression is enabled for Web mobile & Android exports"
+	)
 	t.assert_true(FileAccess.file_exists(EXPORT_PRESETS_PATH), "export_presets.cfg exists")
 
 	var cfg: ConfigFile = ConfigFile.new()
