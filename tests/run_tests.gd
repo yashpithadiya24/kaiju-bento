@@ -1,0 +1,83 @@
+extends SceneTree
+
+const TestAssertScript := preload("res://tests/test_assert.gd")
+
+
+func _initialize() -> void:
+	var t: RefCounted = TestAssertScript.new()
+
+	print("=== Kaiju Bento Headless Test Suite ===")
+	_run_scaffold_smoke_tests(t)
+
+	print("---------------------------------------")
+	print(t.summary())
+
+	if t.failed > 0:
+		for msg: String in t.failures:
+			printerr(msg)
+		quit(1)
+		return
+
+	print("ALL TESTS PASSED")
+	quit(0)
+
+
+func _run_scaffold_smoke_tests(t: RefCounted) -> void:
+	print("[Suite] Sub-Phase 0.1 — Project Scaffold & Settings")
+
+	# Project settings verification (D-001, D-006)
+	t.assert_eq(
+		ProjectSettings.get_setting("application/config/name"),
+		"Kaiju Bento: Monster Trucker Express",
+		"Project name matches locked title"
+	)
+	t.assert_eq(
+		int(ProjectSettings.get_setting("display/window/size/viewport_width")),
+		1080,
+		"Viewport width is 1080"
+	)
+	t.assert_eq(
+		int(ProjectSettings.get_setting("display/window/size/viewport_height")),
+		1920,
+		"Viewport height is 1920"
+	)
+	t.assert_eq(
+		int(ProjectSettings.get_setting("display/window/handheld/orientation")),
+		1,
+		"Handheld orientation is portrait (1)"
+	)
+	t.assert_eq(
+		str(ProjectSettings.get_setting("display/window/stretch/mode")),
+		"canvas_items",
+		"Stretch mode is canvas_items"
+	)
+	t.assert_eq(
+		str(ProjectSettings.get_setting("display/window/stretch/aspect")),
+		"expand",
+		"Stretch aspect is expand"
+	)
+	t.assert_eq(
+		str(ProjectSettings.get_setting("rendering/renderer/rendering_method")),
+		"gl_compatibility",
+		"Desktop renderer is gl_compatibility"
+	)
+	t.assert_eq(
+		str(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile")),
+		"gl_compatibility",
+		"Mobile renderer is gl_compatibility"
+	)
+
+	# Required directory scaffold verification (D-008)
+	var required_dirs: PackedStringArray = PackedStringArray([
+		"res://src/core",
+		"res://src/scenes",
+		"res://src/data",
+		"res://assets",
+		"res://tests",
+		"res://tests/unit",
+	])
+	for dir_path: String in required_dirs:
+		t.assert_true(
+			DirAccess.dir_exists_absolute(dir_path),
+			"Directory exists: %s" % dir_path
+		)

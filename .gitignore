@@ -1,0 +1,9 @@
+# Godot 4+ cache & local build artifacts
+.godot/
+builds/
+*.tmp
+*.log
+.agents
+# OS / Editor
+.DS_Store
+Thumbs.db
