@@ -7,6 +7,9 @@ const TestBoardAndCatalogScript := preload("res://tests/unit/test_board_and_cata
 const TestGridRulesScript := preload("res://tests/unit/test_grid_rules.gd")
 const TestTrayGeneratorScript := preload("res://tests/unit/test_tray_generator.gd")
 const TestStageSimulatorScript := preload("res://tests/unit/test_stage_simulator.gd")
+const TestBentoRendererScript := preload("res://tests/unit/test_bento_renderer.gd")
+const TestDragAndDropScript := preload("res://tests/unit/test_drag_and_drop.gd")
+const TestClearFeedbackScript := preload("res://tests/unit/test_clear_feedback.gd")
 
 
 func _initialize() -> void:
@@ -20,6 +23,9 @@ func _initialize() -> void:
 	TestGridRulesScript.run(t)
 	TestTrayGeneratorScript.run(t)
 	TestStageSimulatorScript.run(t)
+	TestBentoRendererScript.run(t)
+	TestDragAndDropScript.run(t)
+	TestClearFeedbackScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())
