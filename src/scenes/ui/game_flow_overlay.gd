@@ -6,6 +6,8 @@ signal stage_selected(stage_id: int)
 signal retry_requested(stage_id: int)
 signal next_stage_requested(stage_id: int)
 signal map_requested()
+signal garage_requested()
+signal upgrade_purchased(upgrade_id: String)
 
 enum ScreenState {
 	TITLE = 0,
@@ -13,6 +15,7 @@ enum ScreenState {
 	GAMEPLAY = 2,
 	VICTORY = 3,
 	DEFEAT = 4,
+	GARAGE = 5,
 }
 
 var _screen_state: int = ScreenState.GAMEPLAY
@@ -109,6 +112,9 @@ func show_stage_map(session: CampaignSession) -> void:
 		if unlocked:
 			btn.pressed.connect(func() -> void: stage_selected.emit(sid))
 
+	var garage_btn: Button = _add_button("GARAGE UPGRADES", Color(0.92, 0.54, 0.16, 1.0), 68.0, 24)
+	garage_btn.pressed.connect(func() -> void: garage_requested.emit())
+
 
 func show_victory(stage_id: int, summary: Dictionary) -> void:
 	ensure_ui()
@@ -136,6 +142,9 @@ func show_victory(stage_id: int, summary: Dictionary) -> void:
 	var map_btn: Button = _add_button("STAGE MAP", Color(0.30, 0.34, 0.44, 1.0))
 	map_btn.pressed.connect(func() -> void: map_requested.emit())
 
+	var garage_btn: Button = _add_button("GARAGE UPGRADES", Color(0.92, 0.54, 0.16, 1.0))
+	garage_btn.pressed.connect(func() -> void: garage_requested.emit())
+
 
 func show_defeat(stage_id: int, run_state: int) -> void:
 	ensure_ui()
@@ -154,6 +163,21 @@ func show_defeat(stage_id: int, run_state: int) -> void:
 
 	var map_btn: Button = _add_button("STAGE MAP", Color(0.30, 0.34, 0.44, 1.0))
 	map_btn.pressed.connect(func() -> void: map_requested.emit())
+
+
+func show_garage(session: CampaignSession) -> void:
+	ensure_ui()
+	_clear_content()
+	_screen_state = ScreenState.GARAGE
+	_dim_bg.color = Color(0.05, 0.07, 0.12, 0.92)
+	visible = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	GaragePanelBuilder.populate(
+		_content,
+		session,
+		func(id: String) -> void: upgrade_purchased.emit(id),
+		func() -> void: map_requested.emit()
+	)
 
 
 func _clear_content() -> void:

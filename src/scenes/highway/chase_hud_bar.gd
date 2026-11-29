@@ -9,6 +9,9 @@ var _fullness: float = 0.0
 var _target_fullness: float = 600.0
 var _distance: float = 100.0
 var _max_distance: float = 120.0
+var _hazard_warning_active: bool = false
+var _hazard_warning_text: String = ""
+var _hazard_warning_progress: float = 0.0
 
 
 func _ready() -> void:
@@ -43,6 +46,21 @@ func get_distance_ratio() -> float:
 
 func is_danger_zone() -> bool:
 	return get_distance_ratio() < DANGER_DISTANCE_RATIO
+
+
+func set_hazard_warning(text: String, progress: float, active: bool) -> void:
+	_hazard_warning_text = text
+	_hazard_warning_progress = clampf(progress, 0.0, 1.0)
+	_hazard_warning_active = active
+	queue_redraw()
+
+
+func is_hazard_warning_active() -> bool:
+	return _hazard_warning_active
+
+
+func get_hazard_warning_text() -> String:
+	return _hazard_warning_text
 
 
 func _draw() -> void:
@@ -92,3 +110,20 @@ func _draw() -> void:
 		var dist_txt: String = "DIST %dm" % int(round(_distance))
 		draw_string(font, Vector2(full_rect.position.x + 10.0, bar_y + 20.0), full_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 		draw_string(font, Vector2(dist_rect.position.x + 10.0, bar_y + 20.0), dist_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+
+	if _hazard_warning_active and not _hazard_warning_text.is_empty():
+		var pill_w: float = minf(w - 40.0, 420.0)
+		var pill_rect: Rect2 = Rect2((w - pill_w) * 0.5, 90.0, pill_w, 30.0)
+		var pulse: float = 0.72 + 0.28 * _hazard_warning_progress
+		var fill_col: Color = Color(0.86, 0.16, 0.20, 0.94 * pulse)
+		draw_style_box(FlavorPalette.make_rounded_box(fill_col, Color(1.0, 0.84, 0.28, 1.0), 12, 2), pill_rect)
+		if font != null:
+			draw_string(
+				font,
+				Vector2(pill_rect.position.x, pill_rect.position.y + 21.0),
+				_hazard_warning_text,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				pill_w,
+				17,
+				Color.WHITE
+			)

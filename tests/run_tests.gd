@@ -14,6 +14,9 @@ const TestHighwayAndTruckScript := preload("res://tests/unit/test_highway_and_tr
 const TestKaijuActorScript := preload("res://tests/unit/test_kaiju_actor.gd")
 const TestCombatEventBusScript := preload("res://tests/unit/test_combat_event_bus.gd")
 const TestStageFlowScript := preload("res://tests/unit/test_stage_flow.gd")
+const TestBossHazardsScript := preload("res://tests/unit/test_boss_hazards.gd")
+const TestGarageUpgradesScript := preload("res://tests/unit/test_garage_upgrades.gd")
+const TestSaveManagerScript := preload("res://tests/unit/test_save_manager.gd")
 
 
 func _initialize() -> void:
@@ -34,6 +37,9 @@ func _initialize() -> void:
 	TestKaijuActorScript.run(t)
 	TestCombatEventBusScript.run(t)
 	TestStageFlowScript.run(t)
+	TestBossHazardsScript.run(t)
+	TestGarageUpgradesScript.run(t)
+	TestSaveManagerScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())

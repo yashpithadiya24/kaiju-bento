@@ -131,6 +131,43 @@ func _draw() -> void:
 	var head: Rect2 = Rect2(w * 0.12, h * 0.14 + hop, w * 0.58, h * 0.34)
 	draw_style_box(FlavorPalette.make_rounded_box(body_col, body_col.lightened(0.28), 18, 3), head)
 
+	# Boss-specific silhouette details
+	match boss_id:
+		"frost_octozilla":
+			var crown: PackedVector2Array = PackedVector2Array([
+				Vector2(w * 0.20, h * 0.14 + hop),
+				Vector2(w * 0.28, h * 0.03 + hop),
+				Vector2(w * 0.38, h * 0.11 + hop),
+				Vector2(w * 0.46, h * 0.02 + hop),
+				Vector2(w * 0.56, h * 0.14 + hop),
+			])
+			draw_colored_polygon(crown, Color(0.72, 0.94, 1.0, 1.0))
+			for ti: int in range(3):
+				var tx: float = w * (0.28 + float(ti) * 0.20)
+				var tentacle: PackedVector2Array = PackedVector2Array([
+					Vector2(tx, h * 0.80 + hop),
+					Vector2(tx - 10.0, h * 0.87 + hop),
+					Vector2(tx + 8.0, h * 0.93),
+				])
+				draw_polyline(tentacle, Color(0.42, 0.88, 1.0, 0.95), 6.0, true)
+		"magma_dragon":
+			var wing: PackedVector2Array = PackedVector2Array([
+				Vector2(w * 0.72, h * 0.38 + hop),
+				Vector2(w * 0.98, h * 0.14 + hop),
+				Vector2(w * 0.92, h * 0.44 + hop),
+				Vector2(w * 0.82, h * 0.58 + hop),
+			])
+			draw_colored_polygon(wing, Color(0.95, 0.34, 0.14, 0.92))
+			for hx: float in [w * 0.26, w * 0.52]:
+				var horn: PackedVector2Array = PackedVector2Array([
+					Vector2(hx - 7.0, h * 0.14 + hop),
+					Vector2(hx + 4.0, h * 0.03 + hop),
+					Vector2(hx + 8.0, h * 0.14 + hop),
+				])
+				draw_colored_polygon(horn, Color(1.0, 0.74, 0.20, 1.0))
+		_:
+			draw_rect(Rect2(head.position.x + 6.0, head.position.y + 10.0, head.size.x - 12.0, 9.0), Color(1.0, 0.86, 0.28, 1.0))
+
 	var eye_c: Vector2 = Vector2(w * 0.34, h * 0.27 + hop)
 	var mouth_c: Vector2 = Vector2(w * 0.24, h * 0.40 + hop)
 

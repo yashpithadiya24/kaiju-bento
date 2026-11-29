@@ -4,6 +4,80 @@ extends RefCounted
 var unlocked_stage: int = 1
 var coins: int = 0
 var completed_stages: Dictionary = {}
+var upgrade_levels: Dictionary = {"cannon_power": 0, "broth_heat": 0, "turbo_speed": 0}
+var settings: Dictionary = {"muted": false, "haptics_enabled": true}
+
+
+func reset() -> void:
+	unlocked_stage = 1
+	coins = 0
+	completed_stages = {}
+	upgrade_levels = {"cannon_power": 0, "broth_heat": 0, "turbo_speed": 0}
+	settings = {"muted": false, "haptics_enabled": true}
+
+
+func to_dict() -> Dictionary:
+	var stages_out: Dictionary = {}
+	for sid: Variant in completed_stages.keys():
+		stages_out[str(sid)] = int(completed_stages[sid])
+	return {
+		"schema_version": 1,
+		"unlocked_stage": unlocked_stage,
+		"coins": coins,
+		"completed_stages": stages_out,
+		"upgrade_levels": upgrade_levels.duplicate(),
+		"settings": settings.duplicate(),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	reset()
+	if data.is_empty():
+		return
+	var max_stage: int = StageCatalog.get_stage_count()
+	unlocked_stage = clampi(int(data.get("unlocked_stage", 1)), 1, max_stage)
+	coins = maxi(0, int(data.get("coins", 0)))
+
+	var raw_stages: Variant = data.get("completed_stages", {})
+	if raw_stages is Dictionary:
+		for key: Variant in (raw_stages as Dictionary).keys():
+			var sid: int = int(str(key))
+			if sid >= 1 and sid <= max_stage:
+				completed_stages[sid] = clampi(int((raw_stages as Dictionary)[key]), 0, 3)
+
+	var raw_upgrades: Variant = data.get("upgrade_levels", {})
+	if raw_upgrades is Dictionary:
+		for uid: String in UpgradeCatalog.get_upgrade_ids():
+			upgrade_levels[uid] = clampi(int((raw_upgrades as Dictionary).get(uid, 0)), 0, UpgradeCatalog.MAX_LEVEL)
+
+	var raw_settings: Variant = data.get("settings", {})
+	if raw_settings is Dictionary:
+		settings["muted"] = bool((raw_settings as Dictionary).get("muted", false))
+		settings["haptics_enabled"] = bool((raw_settings as Dictionary).get("haptics_enabled", true))
+
+
+func get_upgrade_level(upgrade_id: String) -> int:
+	return clampi(int(upgrade_levels.get(upgrade_id, 0)), 0, UpgradeCatalog.MAX_LEVEL)
+
+
+func can_purchase_upgrade(upgrade_id: String) -> bool:
+	var cost: int = UpgradeCatalog.get_next_cost(upgrade_id, get_upgrade_level(upgrade_id))
+	return cost > 0 and coins >= cost
+
+
+func purchase_upgrade(upgrade_id: String) -> Dictionary:
+	var current_lv: int = get_upgrade_level(upgrade_id)
+	if not can_purchase_upgrade(upgrade_id):
+		return {"purchased": false, "upgrade_id": upgrade_id, "new_level": current_lv, "coins_left": coins}
+	var cost: int = UpgradeCatalog.get_next_cost(upgrade_id, current_lv)
+	coins -= cost
+	var new_lv: int = current_lv + 1
+	upgrade_levels[upgrade_id] = new_lv
+	return {"purchased": true, "upgrade_id": upgrade_id, "new_level": new_lv, "coins_left": coins}
+
+
+func get_upgrade_modifiers() -> Dictionary:
+	return UpgradeCatalog.compute_modifiers(upgrade_levels)
 
 
 func is_stage_unlocked(stage_id: int) -> bool:

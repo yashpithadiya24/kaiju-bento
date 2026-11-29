@@ -14,9 +14,11 @@ var drag_preview: DragPreview = null
 var drag_controller: BentoDragController = null
 var highway_viewport: HighwayViewport = null
 var combat_bus: CombatEventBus = null
+var hazard_controller: BossHazardController = null
 var session: CampaignSession = CampaignSession.new()
 var flow_overlay: GameFlowOverlay = null
 var current_stage_id: int = 1
+var save_path: String = SaveManager.DEFAULT_SAVE_PATH
 
 
 func _ready() -> void:
@@ -24,13 +26,14 @@ func _ready() -> void:
 	var viewport: Viewport = get_viewport()
 	if viewport != null and not viewport.size_changed.is_connected(_apply_safe_area_margins):
 		viewport.size_changed.connect(_apply_safe_area_margins)
+	SaveManager.load_session(session, save_path)
 	setup_bento_views(1)
 	open_title_screen()
 
 
 func setup_bento_views(stage_id: int = 1) -> void:
 	current_stage_id = stage_id
-	simulator = StageSimulator.new(stage_id)
+	simulator = StageSimulator.new(stage_id, -1, session.get_upgrade_modifiers())
 
 	var grid_host: ColorRect = bento_grid_placeholder
 	if grid_host == null:
@@ -44,9 +47,9 @@ func setup_bento_views(stage_id: int = 1) -> void:
 			grid_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			grid_host.add_child(grid_view)
 
+	if tray_bar == null:
+		tray_bar = get_node_or_null("%TrayBar") as HBoxContainer
 	var tray_host: HBoxContainer = tray_bar
-	if tray_host == null:
-		tray_host = get_node_or_null("%TrayBar") as HBoxContainer
 	if tray_host != null and tray_views.is_empty():
 		for i: int in range(tray_host.get_child_count()):
 			var slot_container: Control = tray_host.get_child(i) as Control
@@ -105,6 +108,12 @@ func setup_bento_views(stage_id: int = 1) -> void:
 	if not combat_bus.stage_state_changed.is_connected(_on_stage_state_changed):
 		combat_bus.stage_state_changed.connect(_on_stage_state_changed)
 
+	if hazard_controller == null:
+		hazard_controller = BossHazardController.new()
+		hazard_controller.name = "BossHazardController"
+		add_child(hazard_controller)
+	hazard_controller.bind(simulator, combat_bus, highway_viewport, grid_view, tray_bar, feedback_layer)
+
 	if flow_overlay == null:
 		flow_overlay = GameFlowOverlay.new()
 		flow_overlay.name = "GameFlowOverlay"
@@ -115,6 +124,8 @@ func setup_bento_views(stage_id: int = 1) -> void:
 		flow_overlay.retry_requested.connect(start_stage)
 		flow_overlay.next_stage_requested.connect(start_stage)
 		flow_overlay.map_requested.connect(open_stage_map)
+		flow_overlay.garage_requested.connect(open_garage)
+		flow_overlay.upgrade_purchased.connect(_on_upgrade_purchased)
 	flow_overlay.show_gameplay()
 
 	refresh_bento_views()
@@ -134,6 +145,21 @@ func open_stage_map() -> void:
 		flow_overlay.show_stage_map(session)
 
 
+func open_garage() -> void:
+	if combat_bus != null:
+		combat_bus.set_chase_active(false)
+	if flow_overlay != null:
+		flow_overlay.show_garage(session)
+
+
+func _on_upgrade_purchased(upgrade_id: String) -> void:
+	var res: Dictionary = session.purchase_upgrade(upgrade_id)
+	if bool(res.get("purchased", false)):
+		SaveManager.save_session(session, save_path)
+	if flow_overlay != null:
+		flow_overlay.show_garage(session)
+
+
 func start_stage(stage_id: int) -> void:
 	setup_bento_views(stage_id)
 	if feedback_layer != null:
@@ -147,6 +173,7 @@ func _on_stage_state_changed(new_state: int) -> void:
 		return
 	if new_state == StageSimulator.RunState.VICTORY:
 		var summary: Dictionary = session.record_victory(current_stage_id, simulator.get_distance_ratio())
+		SaveManager.save_session(session, save_path)
 		flow_overlay.show_victory(current_stage_id, summary)
 	elif new_state == StageSimulator.RunState.DEFEAT_CAUGHT or new_state == StageSimulator.RunState.DEFEAT_DEAD_BOARD:
 		flow_overlay.show_defeat(current_stage_id, new_state)
@@ -157,6 +184,8 @@ func _on_move_applied(result: Dictionary) -> void:
 		combat_bus.on_grid_move_applied(result)
 	elif highway_viewport != null:
 		highway_viewport.sync_from_simulator(simulator)
+	if hazard_controller != null:
+		hazard_controller.on_move_applied(result)
 	refresh_bento_views()
 
 	if int(result.get("lines_cleared", 0)) > 0 and feedback_layer != null and grid_view != null:
@@ -201,29 +230,13 @@ func _apply_safe_area_margins() -> void:
 	safe_area_margin.add_theme_constant_override("margin_bottom", int(margins["bottom"]))
 
 
-static func compute_safe_margins(
-	safe_area: Rect2i,
-	screen_size: Vector2i,
-	viewport_size: Vector2
-) -> Dictionary:
-	if screen_size.x <= 0 or screen_size.y <= 0:
+static func compute_safe_margins(safe_area: Rect2i, screen_size: Vector2i, viewport_size: Vector2) -> Dictionary:
+	if screen_size.x <= 0 or screen_size.y <= 0 or safe_area.size.x <= 0 or safe_area.size.y <= 0 or viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return {"left": 0, "top": 0, "right": 0, "bottom": 0}
-	if safe_area.size.x <= 0 or safe_area.size.y <= 0:
-		return {"left": 0, "top": 0, "right": 0, "bottom": 0}
-	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
-		return {"left": 0, "top": 0, "right": 0, "bottom": 0}
-
 	var scale_x: float = viewport_size.x / float(screen_size.x)
 	var scale_y: float = viewport_size.y / float(screen_size.y)
-
 	var left_px: int = maxi(0, safe_area.position.x)
 	var top_px: int = maxi(0, safe_area.position.y)
 	var right_px: int = maxi(0, screen_size.x - (safe_area.position.x + safe_area.size.x))
 	var bottom_px: int = maxi(0, screen_size.y - (safe_area.position.y + safe_area.size.y))
-
-	return {
-		"left": int(round(float(left_px) * scale_x)),
-		"top": int(round(float(top_px) * scale_y)),
-		"right": int(round(float(right_px) * scale_x)),
-		"bottom": int(round(float(bottom_px) * scale_y)),
-	}
+	return {"left": int(round(float(left_px) * scale_x)), "top": int(round(float(top_px) * scale_y)), "right": int(round(float(right_px) * scale_x)), "bottom": int(round(float(bottom_px) * scale_y))}

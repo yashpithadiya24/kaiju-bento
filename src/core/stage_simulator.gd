@@ -10,6 +10,7 @@ enum RunState {
 
 const MAGMA_SPRINT_DURATION: float = 4.0
 const MAGMA_SPRINT_SPEED_MULT: float = 1.5
+const HAZARD_TELEGRAPH_WINDOW: float = 2.5
 
 var stage_config: Dictionary = {}
 var board: BoardState = BoardState.new()
@@ -78,6 +79,18 @@ func get_distance_ratio() -> float:
 	if max_distance <= 0.0:
 		return 0.0
 	return clampf(distance / max_distance, 0.0, 1.0)
+
+
+func get_hazard_progress() -> float:
+	if hazard_interval <= 0.0:
+		return 0.0
+	return clampf(hazard_timer / hazard_interval, 0.0, 1.0)
+
+
+func is_hazard_telegraphing() -> bool:
+	if state != RunState.ACTIVE or hazard_interval <= 0.0:
+		return false
+	return (hazard_interval - hazard_timer) <= HAZARD_TELEGRAPH_WINDOW
 
 
 func tick(delta: float) -> Dictionary:
