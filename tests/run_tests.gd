@@ -3,6 +3,10 @@ extends SceneTree
 const TestAssertScript := preload("res://tests/test_assert.gd")
 const TestMainShellScript := preload("res://tests/unit/test_main_shell.gd")
 const TestCiConfigScript := preload("res://tests/unit/test_ci_config.gd")
+const TestBoardAndCatalogScript := preload("res://tests/unit/test_board_and_catalog.gd")
+const TestGridRulesScript := preload("res://tests/unit/test_grid_rules.gd")
+const TestTrayGeneratorScript := preload("res://tests/unit/test_tray_generator.gd")
+const TestStageSimulatorScript := preload("res://tests/unit/test_stage_simulator.gd")
 
 
 func _initialize() -> void:
@@ -12,6 +16,10 @@ func _initialize() -> void:
 	_run_scaffold_smoke_tests(t)
 	TestMainShellScript.run(t)
 	TestCiConfigScript.run(t)
+	TestBoardAndCatalogScript.run(t)
+	TestGridRulesScript.run(t)
+	TestTrayGeneratorScript.run(t)
+	TestStageSimulatorScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())
