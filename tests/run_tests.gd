@@ -1,6 +1,8 @@
 extends SceneTree
 
 const TestAssertScript := preload("res://tests/test_assert.gd")
+const TestMainShellScript := preload("res://tests/unit/test_main_shell.gd")
+const TestCiConfigScript := preload("res://tests/unit/test_ci_config.gd")
 
 
 func _initialize() -> void:
@@ -8,6 +10,8 @@ func _initialize() -> void:
 
 	print("=== Kaiju Bento Headless Test Suite ===")
 	_run_scaffold_smoke_tests(t)
+	TestMainShellScript.run(t)
+	TestCiConfigScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())

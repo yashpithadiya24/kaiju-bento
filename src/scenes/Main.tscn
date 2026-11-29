@@ -1,0 +1,158 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/main.gd" id="1_main"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0705882, 0.0823529, 0.121569, 1)
+
+[node name="SafeAreaMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RootSplit" type="VBoxContainer" parent="SafeAreaMargin"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TopHighwayPanel" type="ColorRect" parent="SafeAreaMargin/RootSplit"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 4.0
+color = Color(0.168627, 0.117647, 0.239216, 1)
+
+[node name="HighwayLabel" type="Label" parent="SafeAreaMargin/RootSplit/TopHighwayPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "TOP 40% — HIGHWAY CHASE VIEWPORT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomBentoPanel" type="ColorRect" parent="SafeAreaMargin/RootSplit"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 6.0
+color = Color(0.101961, 0.133333, 0.188235, 1)
+
+[node name="BentoMargin" type="MarginContainer" parent="SafeAreaMargin/RootSplit/BottomBentoPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="BentoLayout" type="VBoxContainer" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="GridAspect" type="AspectRatioContainer" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 7.2
+stretch_mode = 2
+
+[node name="BentoGridPlaceholder" type="ColorRect" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/GridAspect"]
+unique_name_in_owner = true
+layout_mode = 2
+color = Color(0.145098, 0.192157, 0.270588, 1)
+
+[node name="GridLabel" type="Label" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/GridAspect/BentoGridPlaceholder"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "8x8 BENTO GRID CONTAINER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TrayBar" type="HBoxContainer" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 2.8
+theme_override_constants/separation = 16
+
+[node name="TraySlot0" type="ColorRect" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/TrayBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.180392, 0.231373, 0.321569, 1)
+
+[node name="SlotLabel" type="Label" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/TrayBar/TraySlot0"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "TRAY 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TraySlot1" type="ColorRect" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/TrayBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.180392, 0.231373, 0.321569, 1)
+
+[node name="SlotLabel" type="Label" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/TrayBar/TraySlot1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "TRAY 2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TraySlot2" type="ColorRect" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/TrayBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.180392, 0.231373, 0.321569, 1)
+
+[node name="SlotLabel" type="Label" parent="SafeAreaMargin/RootSplit/BottomBentoPanel/BentoMargin/BentoLayout/TrayBar/TraySlot2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "TRAY 3"
+horizontal_alignment = 1
+vertical_alignment = 1
