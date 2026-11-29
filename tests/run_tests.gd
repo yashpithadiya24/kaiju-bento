@@ -10,6 +10,10 @@ const TestStageSimulatorScript := preload("res://tests/unit/test_stage_simulator
 const TestBentoRendererScript := preload("res://tests/unit/test_bento_renderer.gd")
 const TestDragAndDropScript := preload("res://tests/unit/test_drag_and_drop.gd")
 const TestClearFeedbackScript := preload("res://tests/unit/test_clear_feedback.gd")
+const TestHighwayAndTruckScript := preload("res://tests/unit/test_highway_and_truck.gd")
+const TestKaijuActorScript := preload("res://tests/unit/test_kaiju_actor.gd")
+const TestCombatEventBusScript := preload("res://tests/unit/test_combat_event_bus.gd")
+const TestStageFlowScript := preload("res://tests/unit/test_stage_flow.gd")
 
 
 func _initialize() -> void:
@@ -26,6 +30,10 @@ func _initialize() -> void:
 	TestBentoRendererScript.run(t)
 	TestDragAndDropScript.run(t)
 	TestClearFeedbackScript.run(t)
+	TestHighwayAndTruckScript.run(t)
+	TestKaijuActorScript.run(t)
+	TestCombatEventBusScript.run(t)
+	TestStageFlowScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())

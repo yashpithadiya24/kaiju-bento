@@ -1,0 +1,120 @@
+class_name HighwayViewport
+extends Control
+
+var backdrop: HighwayBackdrop = null
+var truck: MechTruckActor = null
+var kaiju: KaijuActor = null
+var projectiles: RamenProjectileLayer = null
+var hud_bar: ChaseHudBar = null
+var _distance_ratio: float = 0.85
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	clip_contents = true
+	ensure_children()
+	if not resized.is_connected(_layout_actors):
+		resized.connect(_layout_actors)
+	_layout_actors()
+
+
+func ensure_children() -> void:
+	if backdrop == null:
+		backdrop = HighwayBackdrop.new()
+		backdrop.name = "HighwayBackdrop"
+		backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(backdrop)
+
+	if truck == null:
+		truck = MechTruckActor.new()
+		truck.name = "MechTruckActor"
+		add_child(truck)
+
+	if kaiju == null:
+		kaiju = KaijuActor.new()
+		kaiju.name = "KaijuActor"
+		add_child(kaiju)
+
+	if projectiles == null:
+		projectiles = RamenProjectileLayer.new()
+		projectiles.name = "RamenProjectileLayer"
+		projectiles.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(projectiles)
+
+	if hud_bar == null:
+		hud_bar = ChaseHudBar.new()
+		hud_bar.name = "ChaseHudBar"
+		hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		hud_bar.offset_bottom = 88.0
+		add_child(hud_bar)
+
+	_layout_actors()
+
+
+func _layout_actors() -> void:
+	var w: float = maxf(320.0, size.x)
+	var h: float = maxf(240.0, size.y)
+	var road_y: float = backdrop.get_road_y() if backdrop != null else h * 0.64
+
+	if truck != null:
+		var truck_w: float = clampf(w * 0.24, 180.0, 260.0)
+		var truck_h: float = truck_w * 0.68
+		truck.size = Vector2(truck_w, truck_h)
+		truck.position = Vector2(w * 0.08, road_y - truck_h * 0.58)
+
+	if kaiju != null:
+		var kaiju_size: float = clampf(w * 0.26, 190.0, 280.0)
+		kaiju.size = Vector2(kaiju_size, kaiju_size)
+		kaiju.position = Vector2(lerpf(w * 0.30, w * 0.70, _distance_ratio), road_y - kaiju_size * 0.64)
+
+	if hud_bar != null:
+		hud_bar.offset_bottom = 88.0
+
+
+func set_distance_ratio(ratio: float) -> void:
+	_distance_ratio = clampf(ratio, 0.0, 1.0)
+	_layout_actors()
+
+
+func get_kaiju_x() -> float:
+	return kaiju.position.x if kaiju != null else 0.0
+
+
+func get_cannon_muzzle_global() -> Vector2:
+	if truck == null:
+		return global_position + size * Vector2(0.25, 0.5)
+	return truck.get_cannon_muzzle_global()
+
+
+func get_kaiju_mouth_global() -> Vector2:
+	if kaiju == null:
+		return global_position + size * Vector2(0.75, 0.45)
+	return kaiju.get_mouth_target_global()
+
+
+func sync_from_simulator(sim: StageSimulator) -> void:
+	if sim == null:
+		return
+	var b_id: String = str(sim.stage_config.get("boss_id", "noodle_rex"))
+	var b_name: String = str(sim.stage_config.get("boss_name", "Noodle Rex"))
+	var st_id: int = int(sim.stage_config.get("stage_id", 1))
+	if kaiju != null:
+		kaiju.set_boss(b_id, b_name)
+		if sim.state == StageSimulator.RunState.VICTORY:
+			kaiju.trigger_starry_eyed()
+		elif sim.state == StageSimulator.RunState.ACTIVE and kaiju.get_expression() == KaijuActor.KaijuExpression.STARRY_EYED:
+			kaiju.set_expression(KaijuActor.KaijuExpression.HANGRY)
+	set_distance_ratio(sim.get_distance_ratio())
+	if hud_bar != null:
+		hud_bar.update_status(b_name, st_id, sim.fullness, sim.target_fullness, sim.distance, sim.max_distance)
+
+
+func step_scene(delta: float) -> void:
+	if backdrop != null:
+		backdrop.step_scroll(delta)
+	if truck != null:
+		truck.step_animation(delta)
+	if kaiju != null:
+		kaiju.step_animation(delta)
+	if projectiles != null:
+		projectiles.step_projectiles(delta)

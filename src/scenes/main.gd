@@ -12,6 +12,11 @@ var tray_views: Array[TraySlotView] = []
 var feedback_layer: BentoFeedbackLayer = null
 var drag_preview: DragPreview = null
 var drag_controller: BentoDragController = null
+var highway_viewport: HighwayViewport = null
+var combat_bus: CombatEventBus = null
+var session: CampaignSession = CampaignSession.new()
+var flow_overlay: GameFlowOverlay = null
+var current_stage_id: int = 1
 
 
 func _ready() -> void:
@@ -20,9 +25,11 @@ func _ready() -> void:
 	if viewport != null and not viewport.size_changed.is_connected(_apply_safe_area_margins):
 		viewport.size_changed.connect(_apply_safe_area_margins)
 	setup_bento_views(1)
+	open_title_screen()
 
 
 func setup_bento_views(stage_id: int = 1) -> void:
+	current_stage_id = stage_id
 	simulator = StageSimulator.new(stage_id)
 
 	var grid_host: ColorRect = bento_grid_placeholder
@@ -71,33 +78,86 @@ func setup_bento_views(stage_id: int = 1) -> void:
 	if not drag_controller.move_applied.is_connected(_on_move_applied):
 		drag_controller.move_applied.connect(_on_move_applied)
 
-	var top_panel: ColorRect = top_highway_panel if top_highway_panel != null else get_node_or_null("%TopHighwayPanel") as ColorRect
-	if top_panel != null and not top_panel.gui_input.is_connected(_on_top_panel_gui_input):
-		top_panel.gui_input.connect(_on_top_panel_gui_input)
+	if top_highway_panel == null:
+		top_highway_panel = get_node_or_null("%TopHighwayPanel") as ColorRect
+	if top_highway_panel != null:
+		if highway_viewport == null:
+			highway_viewport = HighwayViewport.new()
+			highway_viewport.name = "HighwayViewport"
+			highway_viewport.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			top_highway_panel.add_child(highway_viewport)
+			top_highway_panel.move_child(highway_viewport, 0)
+			highway_viewport.ensure_children()
+		var highway_label: Label = top_highway_panel.get_node_or_null("HighwayLabel") as Label
+		if highway_label != null:
+			highway_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			highway_label.offset_top = 96.0
+			highway_label.visible = false
+
+	if highway_viewport != null:
+		highway_viewport.sync_from_simulator(simulator)
+	if combat_bus == null:
+		combat_bus = CombatEventBus.new()
+		combat_bus.name = "CombatEventBus"
+		add_child(combat_bus)
+	combat_bus.bind(simulator, highway_viewport)
+	combat_bus.set_chase_active(true)
+	if not combat_bus.stage_state_changed.is_connected(_on_stage_state_changed):
+		combat_bus.stage_state_changed.connect(_on_stage_state_changed)
+
+	if flow_overlay == null:
+		flow_overlay = GameFlowOverlay.new()
+		flow_overlay.name = "GameFlowOverlay"
+		flow_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(flow_overlay)
+		flow_overlay.play_requested.connect(open_stage_map)
+		flow_overlay.stage_selected.connect(start_stage)
+		flow_overlay.retry_requested.connect(start_stage)
+		flow_overlay.next_stage_requested.connect(start_stage)
+		flow_overlay.map_requested.connect(open_stage_map)
+	flow_overlay.show_gameplay()
 
 	refresh_bento_views()
-	_update_phase2_hud()
 
 
-func _on_top_panel_gui_input(event: InputEvent) -> void:
-	if simulator == null or not simulator.is_finished():
+func open_title_screen() -> void:
+	if combat_bus != null:
+		combat_bus.set_chase_active(false)
+	if flow_overlay != null:
+		flow_overlay.show_title()
+
+
+func open_stage_map() -> void:
+	if combat_bus != null:
+		combat_bus.set_chase_active(false)
+	if flow_overlay != null:
+		flow_overlay.show_stage_map(session)
+
+
+func start_stage(stage_id: int) -> void:
+	setup_bento_views(stage_id)
+	if feedback_layer != null:
+		feedback_layer.clear_all()
+
+
+func _on_stage_state_changed(new_state: int) -> void:
+	if combat_bus != null:
+		combat_bus.set_chase_active(false)
+	if flow_overlay == null or simulator == null:
 		return
-	var tapped: bool = false
-	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-		tapped = true
-	elif event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			tapped = true
-	if tapped:
-		setup_bento_views(1)
-		if feedback_layer != null:
-			feedback_layer.clear_all()
+	if new_state == StageSimulator.RunState.VICTORY:
+		var summary: Dictionary = session.record_victory(current_stage_id, simulator.get_distance_ratio())
+		flow_overlay.show_victory(current_stage_id, summary)
+	elif new_state == StageSimulator.RunState.DEFEAT_CAUGHT or new_state == StageSimulator.RunState.DEFEAT_DEAD_BOARD:
+		flow_overlay.show_defeat(current_stage_id, new_state)
 
 
 func _on_move_applied(result: Dictionary) -> void:
+	if combat_bus != null:
+		combat_bus.on_grid_move_applied(result)
+	elif highway_viewport != null:
+		highway_viewport.sync_from_simulator(simulator)
 	refresh_bento_views()
-	_update_phase2_hud()
 
 	if int(result.get("lines_cleared", 0)) > 0 and feedback_layer != null and grid_view != null:
 		var cleared: Array = result.get("cleared_cells", [])
@@ -114,21 +174,6 @@ func _on_move_applied(result: Dictionary) -> void:
 	if bool(result.get("tray_refilled", false)):
 		for i: int in range(tray_views.size()):
 			tray_views[i].play_slide_in(float(i) * 0.05)
-
-
-func _update_phase2_hud() -> void:
-	if simulator == null:
-		return
-	var top_panel: ColorRect = top_highway_panel if top_highway_panel != null else get_node_or_null("%TopHighwayPanel") as ColorRect
-	if top_panel == null:
-		return
-	var label: Label = top_panel.get_node_or_null("HighwayLabel") as Label
-	if label == null:
-		return
-	if simulator.is_finished():
-		label.text = "BOARD FULL / STAGE CLEAR — TAP HERE TO RESET"
-	else:
-		label.text = "PHASE 2 SANDBOX  |  FP: %d  |  STREAK: %d" % [int(round(simulator.fullness)), simulator.streak]
 
 
 func refresh_bento_views() -> void:
