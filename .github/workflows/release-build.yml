@@ -1,0 +1,134 @@
+name: Production Release Build (Signed APK + AAB + Web)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "release-pages"
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.1"
+  GODOT_STATUS: "stable"
+
+jobs:
+  release-build:
+    name: Headless Tests + Signed Release APK/AAB & Production Web
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Android release signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "ERROR: Missing GitHub Secrets. Configure ANDROID_RELEASE_KEYSTORE_BASE64, ANDROID_RELEASE_KEY_ALIAS, and ANDROID_RELEASE_KEY_PASSWORD (see store/RELEASE_SIGNING_GUIDE.md)."
+            exit 1
+          fi
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          set -euo pipefail
+          BIN_ZIP="Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip"
+          TPZ_FILE="Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          BASE_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}"
+
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}"
+          curl -fSL "${BASE_URL}/${BIN_ZIP}" -o "/tmp/godot/${BIN_ZIP}"
+          unzip -q "/tmp/godot/${BIN_ZIP}" -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64"
+          sudo ln -sf "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64" /usr/local/bin/godot
+
+          curl -fSL "${BASE_URL}/${TPZ_FILE}" -o "/tmp/godot/${TPZ_FILE}"
+          unzip -q "/tmp/godot/${TPZ_FILE}" -d /tmp/godot/templates_tmp
+          mv /tmp/godot/templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/"
+          rm -rf /tmp/godot/templates_tmp "/tmp/godot/${BIN_ZIP}" "/tmp/godot/${TPZ_FILE}"
+
+      - name: Run headless import and full regression suite
+        run: |
+          godot --version
+          godot --headless --path . --import --quit
+          godot --headless --path . -s res://tests/run_tests.gd
+
+      - name: Export production single-threaded Web bundle
+        run: |
+          mkdir -p builds/web builds/release
+          godot --headless --path . --export-release "Web" builds/web/index.html
+          (cd builds/web && zip -r ../release/kaiju-bento-v1.0.0-web-itch.zip .)
+
+      - name: Configure Android SDK, release keystore, and Gradle build template
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot" android/build
+          echo "$KEYSTORE_B64" | base64 --decode > /tmp/release.keystore
+          chmod 600 /tmp/release.keystore
+
+          JAVA_SDK="${JAVA_HOME_17_X64:-${JAVA_HOME:-/usr/lib/jvm/temurin-17-jdk-amd64}}"
+          ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_SDK}"
+          export/android/android_sdk_path = "${ANDROID_SDK}"
+          EOF
+
+          unzip -q "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/android_source.zip" -d android/build
+
+      - name: Export signed Android Release APK and AAB
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: "/tmp/release.keystore"
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          godot --headless --path . --export-release "Android Release APK" builds/release/kaiju-bento-v1.0.0-release.apk
+          godot --headless --path . --export-release "Android Release AAB" builds/release/kaiju-bento-v1.0.0.aab
+          jarsigner -verify builds/release/kaiju-bento-v1.0.0-release.apk
+          jarsigner -verify builds/release/kaiju-bento-v1.0.0.aab
+          ls -lh builds/release/
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: builds/web
+
+      - name: Upload Release Artifacts (APK, AAB, itch.io Web zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaiju-bento-release-${{ github.ref_name }}
+          path: |
+            builds/release/kaiju-bento-v1.0.0-release.apk
+            builds/release/kaiju-bento-v1.0.0.aab
+            builds/release/kaiju-bento-v1.0.0-web-itch.zip
+
+  deploy-pages:
+    name: Deploy Production Web Build to GitHub Pages
+    needs: release-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

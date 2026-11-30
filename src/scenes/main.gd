@@ -24,12 +24,20 @@ var save_path: String = SaveManager.DEFAULT_SAVE_PATH
 
 func _ready() -> void:
 	_apply_safe_area_margins()
-	var viewport: Viewport = get_viewport()
-	if viewport != null and not viewport.size_changed.is_connected(_apply_safe_area_margins):
-		viewport.size_changed.connect(_apply_safe_area_margins)
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_safe_area_margins):
+		get_viewport().size_changed.connect(_apply_safe_area_margins)
 	SaveManager.load_session(session, save_path)
 	setup_bento_views(1)
 	open_title_screen()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		SaveManager.save_session(session, save_path)
+		if audio_manager != null:
+			audio_manager.stop_bgm()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if flow_overlay != null and flow_overlay.get_screen_state() == GameFlowOverlay.ScreenState.GAMEPLAY and audio_manager != null:
+			audio_manager.start_bgm()
 
 func setup_bento_views(stage_id: int = 1) -> void:
 	current_stage_id = stage_id
@@ -58,12 +66,11 @@ func setup_bento_views(stage_id: int = 1) -> void:
 			slot_container.add_child(slot_view)
 			tray_views.append(slot_view)
 	if feedback_layer == null:
-		feedback_layer = _add_full_rect(BentoFeedbackLayer.new()) as BentoFeedbackLayer
+		feedback_layer = _mount_child(BentoFeedbackLayer.new(), "", true) as BentoFeedbackLayer
 	if drag_preview == null:
-		drag_preview = _add_full_rect(DragPreview.new()) as DragPreview
+		drag_preview = _mount_child(DragPreview.new(), "", true) as DragPreview
 	if drag_controller == null:
-		drag_controller = BentoDragController.new()
-		add_child(drag_controller)
+		drag_controller = _mount_child(BentoDragController.new()) as BentoDragController
 	drag_controller.bind(simulator, grid_view, tray_views, drag_preview)
 	if not drag_controller.move_applied.is_connected(_on_move_applied):
 		drag_controller.move_applied.connect(_on_move_applied)
@@ -84,35 +91,28 @@ func setup_bento_views(stage_id: int = 1) -> void:
 	if highway_viewport != null:
 		highway_viewport.sync_from_simulator(simulator)
 	if combat_bus == null:
-		combat_bus = CombatEventBus.new()
-		combat_bus.name = "CombatEventBus"
-		add_child(combat_bus)
+		combat_bus = _mount_child(CombatEventBus.new(), "CombatEventBus") as CombatEventBus
 	combat_bus.bind(simulator, highway_viewport)
 	combat_bus.set_chase_active(true)
 	if not combat_bus.stage_state_changed.is_connected(_on_stage_state_changed):
 		combat_bus.stage_state_changed.connect(_on_stage_state_changed)
 	if hazard_controller == null:
-		hazard_controller = BossHazardController.new()
-		hazard_controller.name = "BossHazardController"
-		add_child(hazard_controller)
+		hazard_controller = _mount_child(BossHazardController.new(), "BossHazardController") as BossHazardController
 	hazard_controller.bind(simulator, combat_bus, highway_viewport, grid_view, tray_bar, feedback_layer)
 	if juice_fx == null:
-		juice_fx = _add_full_rect(JuiceFxLayer.new(), "JuiceFxLayer") as JuiceFxLayer
+		juice_fx = _mount_child(JuiceFxLayer.new(), "JuiceFxLayer", true) as JuiceFxLayer
 	juice_fx.set_recoil_target(highway_viewport)
 	juice_fx.clear_all()
 	combat_bus.bind_juice(juice_fx)
 	if audio_manager == null:
-		audio_manager = AudioHapticsManager.new()
-		audio_manager.name = "AudioHapticsManager"
-		add_child(audio_manager)
+		audio_manager = _mount_child(AudioHapticsManager.new(), "AudioHapticsManager") as AudioHapticsManager
 	audio_manager.apply_settings(session.settings)
 	combat_bus.bind_audio(audio_manager)
 	if flow_overlay == null:
-		flow_overlay = _add_full_rect(GameFlowOverlay.new(), "GameFlowOverlay") as GameFlowOverlay
+		flow_overlay = _mount_child(GameFlowOverlay.new(), "GameFlowOverlay", true) as GameFlowOverlay
 		flow_overlay.play_requested.connect(open_stage_map)
-		flow_overlay.stage_selected.connect(start_stage)
-		flow_overlay.retry_requested.connect(start_stage)
-		flow_overlay.next_stage_requested.connect(start_stage)
+		for sig: String in ["stage_selected", "retry_requested", "next_stage_requested"]:
+			flow_overlay.connect(sig, start_stage)
 		flow_overlay.map_requested.connect(open_stage_map)
 		flow_overlay.garage_requested.connect(open_garage)
 		flow_overlay.upgrade_purchased.connect(_on_upgrade_purchased)
@@ -121,12 +121,13 @@ func setup_bento_views(stage_id: int = 1) -> void:
 	flow_overlay.show_gameplay()
 	refresh_bento_views()
 
-func _add_full_rect(ctrl: Control, node_name: String = "") -> Control:
+func _mount_child(node: Node, node_name: String = "", full_rect: bool = false) -> Node:
 	if not node_name.is_empty():
-		ctrl.name = node_name
-	ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(ctrl)
-	return ctrl
+		node.name = node_name
+	if full_rect and node is Control:
+		(node as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(node)
+	return node
 
 func open_title_screen() -> void:
 	if combat_bus != null:
@@ -224,22 +225,20 @@ func refresh_bento_views() -> void:
 func _apply_safe_area_margins() -> void:
 	if safe_area_margin == null:
 		return
-	var safe_area: Rect2i = DisplayServer.get_display_safe_area()
-	var screen_size: Vector2i = DisplayServer.screen_get_size()
-	var viewport_size: Vector2 = get_viewport_rect().size
-	var margins: Dictionary = compute_safe_margins(safe_area, screen_size, viewport_size)
-	safe_area_margin.add_theme_constant_override("margin_left", int(margins["left"]))
-	safe_area_margin.add_theme_constant_override("margin_top", int(margins["top"]))
-	safe_area_margin.add_theme_constant_override("margin_right", int(margins["right"]))
-	safe_area_margin.add_theme_constant_override("margin_bottom", int(margins["bottom"]))
+	var margins: Dictionary = compute_safe_margins(DisplayServer.get_display_safe_area(), DisplayServer.screen_get_size(), get_viewport_rect().size)
+	for side: String in ["left", "top", "right", "bottom"]:
+		safe_area_margin.add_theme_constant_override("margin_%s" % side, int(margins[side]))
 
 static func compute_safe_margins(safe_area: Rect2i, screen_size: Vector2i, viewport_size: Vector2) -> Dictionary:
 	if screen_size.x <= 0 or screen_size.y <= 0 or safe_area.size.x <= 0 or safe_area.size.y <= 0 or viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return {"left": 0, "top": 0, "right": 0, "bottom": 0}
-	var scale_x: float = viewport_size.x / float(screen_size.x)
-	var scale_y: float = viewport_size.y / float(screen_size.y)
-	var left_px: int = maxi(0, safe_area.position.x)
-	var top_px: int = maxi(0, safe_area.position.y)
-	var right_px: int = maxi(0, screen_size.x - (safe_area.position.x + safe_area.size.x))
-	var bottom_px: int = maxi(0, screen_size.y - (safe_area.position.y + safe_area.size.y))
-	return {"left": int(round(float(left_px) * scale_x)), "top": int(round(float(top_px) * scale_y)), "right": int(round(float(right_px) * scale_x)), "bottom": int(round(float(bottom_px) * scale_y))}
+	var sx: float = viewport_size.x / float(screen_size.x)
+	var sy: float = viewport_size.y / float(screen_size.y)
+	var max_h: int = int(round(viewport_size.x * 0.20))
+	var max_v: int = int(round(viewport_size.y * 0.20))
+	return {
+		"left": clampi(int(round(float(maxi(0, safe_area.position.x)) * sx)), 0, max_h),
+		"top": clampi(int(round(float(maxi(0, safe_area.position.y)) * sy)), 0, max_v),
+		"right": clampi(int(round(float(maxi(0, screen_size.x - (safe_area.position.x + safe_area.size.x))) * sx)), 0, max_h),
+		"bottom": clampi(int(round(float(maxi(0, screen_size.y - (safe_area.position.y + safe_area.size.y))) * sy)), 0, max_v),
+	}

@@ -20,6 +20,9 @@ const TestSaveManagerScript := preload("res://tests/unit/test_save_manager.gd")
 const TestSpriteIntegrationScript := preload("res://tests/unit/test_sprite_integration.gd")
 const TestJuiceFxScript := preload("res://tests/unit/test_juice_fx.gd")
 const TestAudioAndHapticsScript := preload("res://tests/unit/test_audio_and_haptics.gd")
+const TestBalanceAndQaScript := preload("res://tests/unit/test_balance_and_qa.gd")
+const TestStoreMetadataScript := preload("res://tests/unit/test_store_metadata.gd")
+const TestReleasePipelineScript := preload("res://tests/unit/test_release_pipeline.gd")
 
 
 func _initialize() -> void:
@@ -46,6 +49,9 @@ func _initialize() -> void:
 	TestSpriteIntegrationScript.run(t)
 	TestJuiceFxScript.run(t)
 	TestAudioAndHapticsScript.run(t)
+	TestBalanceAndQaScript.run(t)
+	TestStoreMetadataScript.run(t)
+	TestReleasePipelineScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())

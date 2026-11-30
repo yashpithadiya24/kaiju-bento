@@ -8,3 +8,8 @@ raw_assets/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Release signing secrets & unpacked Android Gradle build template
+*.keystore
+*.jks
+android/build/

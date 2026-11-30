@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="Kaiju Bento: Monster Trucker Express"
-config/version="0.1.0"
+config/version="1.0.0"
 run/main_scene="res://src/scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/sprites/ui/app_icon.png"
+boot_splash/bg_color=Color(0.0705882, 0.0823529, 0.121569, 1)
+boot_splash/image="res://assets/store/splash_portrait.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 
 [display]
 
