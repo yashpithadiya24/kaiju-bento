@@ -31,6 +31,7 @@ static func run(t: RefCounted) -> void:
 	t.assert_false(yml.contains("pull_request:"), "Release CI does not trigger on pull_request (D-005)")
 	t.assert_true(yml.contains("GODOT_ANDROID_KEYSTORE_RELEASE_PATH"), "Release CI injects Godot Android release keystore env var")
 	t.assert_true(yml.contains("Android Release APK") and yml.contains("Android Release AAB"), "Release CI exports both APK and AAB")
+	t.assert_true(yml.contains("android/.build_version"), "Release CI writes android/.build_version for Gradle AAB")
 
 	var gi: String = FileAccess.get_file_as_string("res://.gitignore")
 	t.assert_true(gi.contains("*.keystore") and gi.contains("*.jks"), ".gitignore blocks accidental keystore commits")

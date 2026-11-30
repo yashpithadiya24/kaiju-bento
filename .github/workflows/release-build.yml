@@ -90,6 +90,9 @@ jobs:
           EOF
 
           unzip -q "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/android_source.zip" -d android/build
+          echo "${GODOT_VERSION}.${GODOT_STATUS}" > android/.build_version
+          touch android/build/.gdignore
+          chmod +x android/build/gradlew
 
       - name: Export signed Android Release APK and AAB
         env:
