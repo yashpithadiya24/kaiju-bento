@@ -50,6 +50,19 @@ static func draw_tile(
 	is_bonus: bool = false,
 	alpha: float = 1.0
 ) -> void:
+	var radius: int = maxi(4, int(round(minf(rect.size.x, rect.size.y) * 0.16)))
+	var tex: Texture2D = SpriteRegistry.get_tile_texture(flavor_id)
+	if tex != null:
+		var tint: Color = Color(0.55, 0.84, 1.0, 0.85 * alpha) if is_frozen else Color(1.0, 1.0, 1.0, alpha)
+		canvas.draw_texture_rect(tex, rect, false, tint)
+		if is_frozen:
+			canvas.draw_style_box(make_rounded_box(Color(0.48, 0.78, 0.95, 0.22 * alpha), Color(0.82, 0.95, 1.0, 0.9 * alpha), radius, 3), rect)
+			_draw_frost_cross(canvas, rect, Color(0.92, 0.98, 1.0, 0.9 * alpha))
+		if is_bonus:
+			canvas.draw_style_box(make_rounded_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 0.88, 0.25, alpha), radius, 3), rect)
+			_draw_bonus_badge(canvas, rect, alpha)
+		return
+
 	var base: Color = get_flavor_color(flavor_id)
 	base.a *= alpha
 	var border: Color = base.lightened(0.28)
@@ -59,7 +72,6 @@ static func draw_tile(
 		base = Color(0.48, 0.78, 0.95, alpha)
 		border = Color(0.82, 0.95, 1.0, alpha)
 
-	var radius: int = maxi(4, int(round(minf(rect.size.x, rect.size.y) * 0.16)))
 	var bw: int = 3 if (is_bonus or is_frozen) else 2
 	canvas.draw_style_box(make_rounded_box(base, border, radius, bw), rect)
 
@@ -73,9 +85,13 @@ static func draw_tile(
 		_draw_emblem(canvas, rect, get_emblem_name(flavor_id), emblem_color)
 
 	if is_bonus:
-		var badge_r: float = minf(rect.size.x, rect.size.y) * 0.14
-		var badge_pos: Vector2 = Vector2(rect.position.x + rect.size.x - badge_r * 1.4, rect.position.y + badge_r * 1.4)
-		canvas.draw_circle(badge_pos, badge_r, Color(1.0, 0.92, 0.25, alpha))
+		_draw_bonus_badge(canvas, rect, alpha)
+
+
+static func _draw_bonus_badge(canvas: CanvasItem, rect: Rect2, alpha: float) -> void:
+	var badge_r: float = minf(rect.size.x, rect.size.y) * 0.14
+	var badge_pos: Vector2 = Vector2(rect.position.x + rect.size.x - badge_r * 1.4, rect.position.y + badge_r * 1.4)
+	canvas.draw_circle(badge_pos, badge_r, Color(1.0, 0.92, 0.25, alpha))
 
 
 static func _draw_emblem(canvas: CanvasItem, rect: Rect2, emblem: String, color: Color) -> void:

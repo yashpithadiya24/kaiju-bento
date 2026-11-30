@@ -8,6 +8,7 @@ signal next_stage_requested(stage_id: int)
 signal map_requested()
 signal garage_requested()
 signal upgrade_purchased(upgrade_id: String)
+signal mute_toggled()
 
 enum ScreenState {
 	TITLE = 0,
@@ -19,6 +20,7 @@ enum ScreenState {
 }
 
 var _screen_state: int = ScreenState.GAMEPLAY
+var _muted: bool = false
 var _dim_bg: ColorRect = null
 var _center: CenterContainer = null
 var _card: PanelContainer = null
@@ -67,6 +69,10 @@ func get_screen_state() -> int:
 	return _screen_state
 
 
+func set_muted_state(muted: bool) -> void:
+	_muted = muted
+
+
 func show_gameplay() -> void:
 	ensure_ui()
 	_screen_state = ScreenState.GAMEPLAY
@@ -82,11 +88,22 @@ func show_title() -> void:
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
+	var chef_tex: Texture2D = SpriteRegistry.get_chef_portrait_texture()
+	if chef_tex != null:
+		var portrait: TextureRect = TextureRect.new()
+		portrait.texture = chef_tex
+		portrait.custom_minimum_size = Vector2(180.0, 180.0)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_content.add_child(portrait)
+
 	_add_label("KAIJU BENTO", 54, Color(1.0, 0.86, 0.30, 1.0))
 	_add_label("MONSTER TRUCKER EXPRESS", 28, Color(0.32, 0.90, 1.0, 1.0))
 	_add_label("Clear bento lines to fire steaming ramen mortars\nand calm the chasing Kaiju!", 22, Color(0.90, 0.92, 0.96, 0.92))
 	var start_btn: Button = _add_button("START EXPRESS", Color(0.94, 0.42, 0.18, 1.0))
 	start_btn.pressed.connect(func() -> void: play_requested.emit())
+	_add_mute_button()
 
 
 func show_stage_map(session: CampaignSession) -> void:
@@ -114,6 +131,7 @@ func show_stage_map(session: CampaignSession) -> void:
 
 	var garage_btn: Button = _add_button("GARAGE UPGRADES", Color(0.92, 0.54, 0.16, 1.0), 68.0, 24)
 	garage_btn.pressed.connect(func() -> void: garage_requested.emit())
+	_add_mute_button()
 
 
 func show_victory(stage_id: int, summary: Dictionary) -> void:
@@ -209,3 +227,10 @@ func _add_button(text: String, fill: Color, min_h: float = 76.0, font_size: int 
 	btn.add_theme_stylebox_override("pressed", FlavorPalette.make_rounded_box(fill.darkened(0.15), Color.WHITE, 14, 2))
 	_content.add_child(btn)
 	return btn
+
+
+func _add_mute_button() -> void:
+	var label_txt: String = "AUDIO: OFF" if _muted else "AUDIO: ON"
+	var fill: Color = Color(0.28, 0.30, 0.38, 1.0) if _muted else Color(0.20, 0.50, 0.68, 1.0)
+	var btn: Button = _add_button(label_txt, fill, 60.0, 22)
+	btn.pressed.connect(func() -> void: mute_toggled.emit())

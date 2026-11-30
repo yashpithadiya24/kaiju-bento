@@ -17,9 +17,9 @@ You are my Lead Game Architect & Workflow Director for **Kaiju Bento: Monster Tr
 - Final signed, publishable Release APK/AAB happens once in Phase 6.
 
 ## Current State
-- **Active Phase:** Phase 4 — Phase Gate Verification (phase-4 tag)
-- **Completed:** Phases 0–3; Phase 4 (4.1–4.3, 411/411 headless tests passing).
-- **Next Step:** Push phase-4 tag to trigger CI (Web + Android Debug APK), complete Manual Test #4, then start Phase 5 (5.1 AI 2D Anime-Arcade Sprite Integration).
+- **Active Phase:** Phase 5 — Phase Gate Verification (`phase-5` tag)
+- **Completed:** Phases 0–4; Phase 5 (5.1–5.3, 468/468 headless tests passing).
+- **Next Step:** Push `phase-5` tag to trigger CI (Web + Android Debug APK), complete Manual Test #5, then start Phase 6 (6.1 Final Polish, Balance & Publishable Release Build).
 
 ## Immediate Instruction for This Chat
 1. Acknowledge the locked workflow and D-005 testing rule in 2 lines.

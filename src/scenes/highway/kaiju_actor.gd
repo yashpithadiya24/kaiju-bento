@@ -105,6 +105,20 @@ func _draw() -> void:
 	# Ground shadow
 	draw_rect(Rect2(w * 0.18, h * 0.88, w * 0.66, 12.0), Color(0.04, 0.05, 0.08, 0.52))
 
+	var tex: Texture2D = SpriteRegistry.get_kaiju_texture(boss_id, _expression)
+	if tex != null:
+		var sx: float = 1.0 - 0.04 * sin(_chew_phase) if _expression == KaijuExpression.CHEWING else 1.0
+		var sy: float = 1.0 + 0.06 * sin(_chew_phase) if _expression == KaijuExpression.CHEWING else 1.0
+		var side: float = minf(w, h)
+		var draw_w: float = side * sx
+		var draw_h: float = side * sy
+		draw_texture_rect(tex, Rect2((w - draw_w) * 0.5, (h - draw_h) + hop, draw_w, draw_h), false)
+		if _expression == KaijuExpression.STARRY_EYED:
+			var pulse_s: float = 1.0 + 0.18 * sin(_sparkle_phase)
+			_draw_star(Vector2(w * 0.14, h * 0.10 + hop), 10.0 * pulse_s, Color(1.0, 0.92, 0.30, 0.95))
+			_draw_star(Vector2(w * 0.84, h * 0.14 + hop), 11.0 * pulse_s, Color(1.0, 0.96, 0.55, 0.95))
+		return
+
 	# Dorsal spikes along back (right side)
 	for i: int in range(3):
 		var sy: float = h * (0.28 + float(i) * 0.16) + hop

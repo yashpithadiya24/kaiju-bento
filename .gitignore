@@ -1,6 +1,7 @@
 # Godot 4+ cache & local build artifacts
 .godot/
 builds/
+raw_assets/
 *.tmp
 *.log
 .agents

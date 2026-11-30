@@ -133,10 +133,17 @@ static func _eval_parabola(start_p: Vector2, target_p: Vector2, arc_h: float, t:
 
 
 func _draw() -> void:
+	var bowl_tex: Texture2D = SpriteRegistry.get_ramen_bowl_texture()
 	for p: Dictionary in _projectiles:
 		if float(p["delay"]) > 0.0:
 			continue
 		var pos: Vector2 = p["pos"] as Vector2
+		if bowl_tex != null:
+			draw_circle(pos + Vector2(-12.0, 6.0), 12.0, Color(1.0, 0.96, 0.85, 0.40))
+			draw_set_transform(pos, float(p["angle"]) * 0.35)
+			draw_texture_rect(bowl_tex, Rect2(Vector2(-26.0, -26.0), Vector2(52.0, 52.0)), false)
+			draw_set_transform(Vector2.ZERO, 0.0)
+			continue
 		var flv_col: Color = FlavorPalette.get_flavor_color(int(p["flavor"]))
 		# Steam glow & ramen bowl silhouette
 		draw_circle(pos + Vector2(-10.0, 6.0), 11.0, Color(1.0, 0.96, 0.85, 0.35))

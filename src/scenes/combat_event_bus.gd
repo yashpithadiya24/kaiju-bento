@@ -8,6 +8,8 @@ signal hazard_triggered(event: Dictionary)
 
 var simulator: StageSimulator = null
 var highway_viewport: HighwayViewport = null
+var juice_fx: JuiceFxLayer = null
+var audio: AudioHapticsManager = null
 var chase_active: bool = true
 
 var _display_fullness: float = 0.0
@@ -31,6 +33,14 @@ func bind(sim: StageSimulator, hv: HighwayViewport) -> void:
 	_sync_visuals()
 
 
+func bind_juice(fx: JuiceFxLayer) -> void:
+	juice_fx = fx
+
+
+func bind_audio(mgr: AudioHapticsManager) -> void:
+	audio = mgr
+
+
 func set_chase_active(active: bool) -> void:
 	chase_active = active
 
@@ -44,6 +54,8 @@ func _process(delta: float) -> void:
 func step_combat(delta: float) -> Dictionary:
 	if simulator == null or delta <= 0.0:
 		return {"state": StageSimulator.RunState.ACTIVE, "hazard_events": []}
+	if juice_fx != null and juice_fx.is_hit_stop_active():
+		return {"state": simulator.state, "hazard_events": []}
 
 	var tick_res: Dictionary = simulator.tick(delta)
 	var events: Array = tick_res.get("hazard_events", [])
@@ -52,15 +64,15 @@ func step_combat(delta: float) -> Dictionary:
 
 	if highway_viewport != null and highway_viewport.backdrop != null:
 		highway_viewport.backdrop.speed_multiplier = 1.5 if simulator.sprint_remaining > 0.0 else 1.0
+	if juice_fx != null:
+		juice_fx.set_danger_intensity(simulator.get_distance_ratio() if simulator.state == StageSimulator.RunState.ACTIVE else 1.0)
 
 	_sync_visuals()
 
 	if simulator.state == StageSimulator.RunState.DEFEAT_CAUGHT and _last_emitted_state != simulator.state:
-		_last_emitted_state = simulator.state
-		stage_state_changed.emit(simulator.state)
+		_emit_defeat(simulator.state)
 	elif simulator.state == StageSimulator.RunState.DEFEAT_DEAD_BOARD and _last_emitted_state != simulator.state:
-		_last_emitted_state = simulator.state
-		stage_state_changed.emit(simulator.state)
+		_emit_defeat(simulator.state)
 
 	return tick_res
 
@@ -85,13 +97,27 @@ func on_grid_move_applied(result: Dictionary) -> int:
 				lines,
 				flavor
 			)
+		if juice_fx != null:
+			if lines >= 2:
+				juice_fx.trigger_hit_stop(JuiceFxLayer.DEFAULT_HIT_STOP)
+			juice_fx.trigger_camera_recoil(8.0 + float(lines) * 3.0, 0.22)
+			juice_fx.spawn_steam_broth_burst(highway_viewport.get_cannon_muzzle_global(), flavor, 10)
+			var callout: String = JuiceFxLayer.pick_comic_callout(result)
+			if not callout.is_empty():
+				juice_fx.spawn_comic_popup(callout, highway_viewport.global_position + Vector2(highway_viewport.size.x * 0.5, highway_viewport.size.y * 0.45))
+		if audio != null:
+			audio.play_sfx("clear")
+			audio.play_sfx("cannon")
+			audio.trigger_haptic(38 if lines >= 2 else 22)
 		volley_launched.emit(launched, fp)
 	else:
+		if bool(result.get("placed", false)) and audio != null:
+			audio.play_sfx("snap")
+			audio.trigger_haptic(12)
 		_sync_visuals()
 
 	if simulator.state == StageSimulator.RunState.DEFEAT_DEAD_BOARD and _last_emitted_state != simulator.state:
-		_last_emitted_state = simulator.state
-		stage_state_changed.emit(simulator.state)
+		_emit_defeat(simulator.state)
 	elif simulator.state == StageSimulator.RunState.VICTORY and launched == 0 and _last_emitted_state != simulator.state:
 		_finish_victory_visuals()
 
@@ -111,6 +137,13 @@ func _on_bowl_impacted(payload: Dictionary) -> void:
 		else:
 			highway_viewport.kaiju.trigger_chew()
 
+	if juice_fx != null:
+		juice_fx.spawn_steam_broth_burst(highway_viewport.get_kaiju_mouth_global(), int(payload.get("flavor", PieceCatalog.Flavor.BROTH)), 12)
+		juice_fx.trigger_camera_recoil(5.5, 0.14)
+	if audio != null:
+		audio.play_sfx("slurp")
+		audio.trigger_haptic(16)
+
 	bowl_hit_kaiju.emit(payload)
 
 
@@ -121,7 +154,18 @@ func _finish_victory_visuals() -> void:
 		highway_viewport.kaiju.trigger_starry_eyed()
 	if _last_emitted_state != StageSimulator.RunState.VICTORY:
 		_last_emitted_state = StageSimulator.RunState.VICTORY
+		if audio != null:
+			audio.play_sfx("victory")
+			audio.trigger_haptic(55)
 		stage_state_changed.emit(StageSimulator.RunState.VICTORY)
+
+
+func _emit_defeat(defeat_state: int) -> void:
+	_last_emitted_state = defeat_state
+	if audio != null:
+		audio.play_sfx("defeat")
+		audio.trigger_haptic(45)
+	stage_state_changed.emit(defeat_state)
 
 
 func _sync_visuals() -> void:

@@ -65,6 +65,17 @@ func _draw() -> void:
 	# Ground shadow
 	draw_rect(Rect2(w * 0.08, h * 0.86, w * 0.84, 12.0), Color(0.04, 0.05, 0.08, 0.55))
 
+	var tex: Texture2D = SpriteRegistry.get_mech_truck_texture()
+	if tex != null:
+		var dst: Rect2 = _fit_rect(tex.get_size(), Rect2(Vector2(-_recoil_offset * 0.65, bob), Vector2(w, h)))
+		draw_texture_rect(tex, dst, false)
+		if _recoil_offset > 4.0:
+			var muzzle: Vector2 = get_cannon_muzzle_local()
+			var flash_alpha: float = clampf((_recoil_offset - 4.0) / (RECOIL_KICK_PX - 4.0), 0.25, 1.0)
+			draw_circle(muzzle, 18.0, Color(1.0, 0.55, 0.12, 0.55 * flash_alpha))
+			draw_circle(muzzle, 10.0, Color(1.0, 0.92, 0.45, 0.95 * flash_alpha))
+		return
+
 	# Twin roof ramen-mortar cannons angled upward-right toward chasing Kaiju
 	var turret_base: Vector2 = Vector2(w * 0.54, h * 0.34 + bob)
 	var recoil_vec: Vector2 = Vector2(-_recoil_offset * 0.82, _recoil_offset * 0.48)
@@ -114,3 +125,12 @@ func _draw_wheel(center: Vector2, radius: float) -> void:
 	var spoke_b: Vector2 = Vector2(-spoke_a.y, spoke_a.x)
 	draw_line(center - spoke_a, center + spoke_a, Color(0.95, 0.85, 0.35, 1.0), 3.0)
 	draw_line(center - spoke_b, center + spoke_b, Color(0.95, 0.85, 0.35, 1.0), 3.0)
+
+
+static func _fit_rect(tex_size: Vector2, bounds: Rect2) -> Rect2:
+	if tex_size.x <= 0.0 or tex_size.y <= 0.0:
+		return bounds
+	var scale_f: float = minf(bounds.size.x / tex_size.x, bounds.size.y / tex_size.y)
+	var fitted: Vector2 = tex_size * scale_f
+	var offset: Vector2 = (bounds.size - fitted) * 0.5
+	return Rect2(bounds.position + offset, fitted)

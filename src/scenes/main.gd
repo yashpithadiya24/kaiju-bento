@@ -15,11 +15,12 @@ var drag_controller: BentoDragController = null
 var highway_viewport: HighwayViewport = null
 var combat_bus: CombatEventBus = null
 var hazard_controller: BossHazardController = null
+var juice_fx: JuiceFxLayer = null
+var audio_manager: AudioHapticsManager = null
 var session: CampaignSession = CampaignSession.new()
 var flow_overlay: GameFlowOverlay = null
 var current_stage_id: int = 1
 var save_path: String = SaveManager.DEFAULT_SAVE_PATH
-
 
 func _ready() -> void:
 	_apply_safe_area_margins()
@@ -30,14 +31,10 @@ func _ready() -> void:
 	setup_bento_views(1)
 	open_title_screen()
 
-
 func setup_bento_views(stage_id: int = 1) -> void:
 	current_stage_id = stage_id
 	simulator = StageSimulator.new(stage_id, -1, session.get_upgrade_modifiers())
-
-	var grid_host: ColorRect = bento_grid_placeholder
-	if grid_host == null:
-		grid_host = get_node_or_null("%BentoGridPlaceholder") as ColorRect
+	var grid_host: ColorRect = bento_grid_placeholder if bento_grid_placeholder != null else get_node_or_null("%BentoGridPlaceholder") as ColorRect
 	if grid_host != null:
 		var grid_label: Label = grid_host.get_node_or_null("GridLabel") as Label
 		if grid_label != null:
@@ -46,13 +43,10 @@ func setup_bento_views(stage_id: int = 1) -> void:
 			grid_view = BentoGridView.new()
 			grid_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			grid_host.add_child(grid_view)
-
-	if tray_bar == null:
-		tray_bar = get_node_or_null("%TrayBar") as HBoxContainer
-	var tray_host: HBoxContainer = tray_bar
-	if tray_host != null and tray_views.is_empty():
-		for i: int in range(tray_host.get_child_count()):
-			var slot_container: Control = tray_host.get_child(i) as Control
+	tray_bar = tray_bar if tray_bar != null else get_node_or_null("%TrayBar") as HBoxContainer
+	if tray_bar != null and tray_views.is_empty():
+		for i: int in range(tray_bar.get_child_count()):
+			var slot_container: Control = tray_bar.get_child(i) as Control
 			if slot_container == null:
 				continue
 			var slot_label: Label = slot_container.get_node_or_null("SlotLabel") as Label
@@ -63,26 +57,17 @@ func setup_bento_views(stage_id: int = 1) -> void:
 			slot_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			slot_container.add_child(slot_view)
 			tray_views.append(slot_view)
-
 	if feedback_layer == null:
-		feedback_layer = BentoFeedbackLayer.new()
-		feedback_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(feedback_layer)
-
+		feedback_layer = _add_full_rect(BentoFeedbackLayer.new()) as BentoFeedbackLayer
 	if drag_preview == null:
-		drag_preview = DragPreview.new()
-		drag_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(drag_preview)
-
+		drag_preview = _add_full_rect(DragPreview.new()) as DragPreview
 	if drag_controller == null:
 		drag_controller = BentoDragController.new()
 		add_child(drag_controller)
 	drag_controller.bind(simulator, grid_view, tray_views, drag_preview)
 	if not drag_controller.move_applied.is_connected(_on_move_applied):
 		drag_controller.move_applied.connect(_on_move_applied)
-
-	if top_highway_panel == null:
-		top_highway_panel = get_node_or_null("%TopHighwayPanel") as ColorRect
+	top_highway_panel = top_highway_panel if top_highway_panel != null else get_node_or_null("%TopHighwayPanel") as ColorRect
 	if top_highway_panel != null:
 		if highway_viewport == null:
 			highway_viewport = HighwayViewport.new()
@@ -96,7 +81,6 @@ func setup_bento_views(stage_id: int = 1) -> void:
 			highway_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			highway_label.offset_top = 96.0
 			highway_label.visible = false
-
 	if highway_viewport != null:
 		highway_viewport.sync_from_simulator(simulator)
 	if combat_bus == null:
@@ -107,18 +91,24 @@ func setup_bento_views(stage_id: int = 1) -> void:
 	combat_bus.set_chase_active(true)
 	if not combat_bus.stage_state_changed.is_connected(_on_stage_state_changed):
 		combat_bus.stage_state_changed.connect(_on_stage_state_changed)
-
 	if hazard_controller == null:
 		hazard_controller = BossHazardController.new()
 		hazard_controller.name = "BossHazardController"
 		add_child(hazard_controller)
 	hazard_controller.bind(simulator, combat_bus, highway_viewport, grid_view, tray_bar, feedback_layer)
-
+	if juice_fx == null:
+		juice_fx = _add_full_rect(JuiceFxLayer.new(), "JuiceFxLayer") as JuiceFxLayer
+	juice_fx.set_recoil_target(highway_viewport)
+	juice_fx.clear_all()
+	combat_bus.bind_juice(juice_fx)
+	if audio_manager == null:
+		audio_manager = AudioHapticsManager.new()
+		audio_manager.name = "AudioHapticsManager"
+		add_child(audio_manager)
+	audio_manager.apply_settings(session.settings)
+	combat_bus.bind_audio(audio_manager)
 	if flow_overlay == null:
-		flow_overlay = GameFlowOverlay.new()
-		flow_overlay.name = "GameFlowOverlay"
-		flow_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		add_child(flow_overlay)
+		flow_overlay = _add_full_rect(GameFlowOverlay.new(), "GameFlowOverlay") as GameFlowOverlay
 		flow_overlay.play_requested.connect(open_stage_map)
 		flow_overlay.stage_selected.connect(start_stage)
 		flow_overlay.retry_requested.connect(start_stage)
@@ -126,10 +116,17 @@ func setup_bento_views(stage_id: int = 1) -> void:
 		flow_overlay.map_requested.connect(open_stage_map)
 		flow_overlay.garage_requested.connect(open_garage)
 		flow_overlay.upgrade_purchased.connect(_on_upgrade_purchased)
+		flow_overlay.mute_toggled.connect(toggle_mute)
+	flow_overlay.set_muted_state(audio_manager.is_muted())
 	flow_overlay.show_gameplay()
-
 	refresh_bento_views()
 
+func _add_full_rect(ctrl: Control, node_name: String = "") -> Control:
+	if not node_name.is_empty():
+		ctrl.name = node_name
+	ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(ctrl)
+	return ctrl
 
 func open_title_screen() -> void:
 	if combat_bus != null:
@@ -137,20 +134,17 @@ func open_title_screen() -> void:
 	if flow_overlay != null:
 		flow_overlay.show_title()
 
-
 func open_stage_map() -> void:
 	if combat_bus != null:
 		combat_bus.set_chase_active(false)
 	if flow_overlay != null:
 		flow_overlay.show_stage_map(session)
 
-
 func open_garage() -> void:
 	if combat_bus != null:
 		combat_bus.set_chase_active(false)
 	if flow_overlay != null:
 		flow_overlay.show_garage(session)
-
 
 func _on_upgrade_purchased(upgrade_id: String) -> void:
 	var res: Dictionary = session.purchase_upgrade(upgrade_id)
@@ -159,12 +153,27 @@ func _on_upgrade_purchased(upgrade_id: String) -> void:
 	if flow_overlay != null:
 		flow_overlay.show_garage(session)
 
-
 func start_stage(stage_id: int) -> void:
 	setup_bento_views(stage_id)
 	if feedback_layer != null:
 		feedback_layer.clear_all()
+	if audio_manager != null:
+		audio_manager.start_bgm()
 
+func toggle_mute() -> bool:
+	if audio_manager == null:
+		return false
+	var muted: bool = audio_manager.toggle_mute()
+	session.settings["muted"] = muted
+	SaveManager.save_session(session, save_path)
+	if flow_overlay != null:
+		flow_overlay.set_muted_state(muted)
+		var st: int = flow_overlay.get_screen_state()
+		if st == GameFlowOverlay.ScreenState.TITLE:
+			flow_overlay.show_title()
+		elif st == GameFlowOverlay.ScreenState.STAGE_MAP:
+			flow_overlay.show_stage_map(session)
+	return muted
 
 func _on_stage_state_changed(new_state: int) -> void:
 	if combat_bus != null:
@@ -178,7 +187,6 @@ func _on_stage_state_changed(new_state: int) -> void:
 	elif new_state == StageSimulator.RunState.DEFEAT_CAUGHT or new_state == StageSimulator.RunState.DEFEAT_DEAD_BOARD:
 		flow_overlay.show_defeat(current_stage_id, new_state)
 
-
 func _on_move_applied(result: Dictionary) -> void:
 	if combat_bus != null:
 		combat_bus.on_grid_move_applied(result)
@@ -187,7 +195,6 @@ func _on_move_applied(result: Dictionary) -> void:
 	if hazard_controller != null:
 		hazard_controller.on_move_applied(result)
 	refresh_bento_views()
-
 	if int(result.get("lines_cleared", 0)) > 0 and feedback_layer != null and grid_view != null:
 		var cleared: Array = result.get("cleared_cells", [])
 		feedback_layer.spawn_clear_pop(cleared, result.get("cleared_cell_flavors", {}), grid_view)
@@ -199,11 +206,9 @@ func _on_move_applied(result: Dictionary) -> void:
 				sum_pos += grid_view.global_position + grid_view.get_cell_rect(coord.y, coord.x).get_center()
 			center_global = sum_pos / float(cleared.size())
 		feedback_layer.spawn_floating_label(BentoFeedbackLayer.format_clear_banner(result), center_global)
-
 	if bool(result.get("tray_refilled", false)):
 		for i: int in range(tray_views.size()):
 			tray_views[i].play_slide_in(float(i) * 0.05)
-
 
 func refresh_bento_views() -> void:
 	if simulator == null:
@@ -216,7 +221,6 @@ func refresh_bento_views() -> void:
 		var unplaceable: bool = not piece.is_empty() and not GridRules.has_any_valid_placement(simulator.board, piece)
 		tray_views[i].set_dimmed(unplaceable)
 
-
 func _apply_safe_area_margins() -> void:
 	if safe_area_margin == null:
 		return
@@ -228,7 +232,6 @@ func _apply_safe_area_margins() -> void:
 	safe_area_margin.add_theme_constant_override("margin_top", int(margins["top"]))
 	safe_area_margin.add_theme_constant_override("margin_right", int(margins["right"]))
 	safe_area_margin.add_theme_constant_override("margin_bottom", int(margins["bottom"]))
-
 
 static func compute_safe_margins(safe_area: Rect2i, screen_size: Vector2i, viewport_size: Vector2) -> Dictionary:
 	if screen_size.x <= 0 or screen_size.y <= 0 or safe_area.size.x <= 0 or safe_area.size.y <= 0 or viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
