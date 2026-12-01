@@ -1,0 +1,77 @@
+name: Web Portals Build (CrazyGames + Poki Bundles)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "phase-7*"
+      - "portal-*"
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.1"
+  GODOT_STATUS: "stable"
+
+jobs:
+  build-portals:
+    name: Headless Tests + CrazyGames & Poki Web Zips
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          set -euo pipefail
+          BIN_ZIP="Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64.zip"
+          TPZ_FILE="Godot_v${GODOT_VERSION}-${GODOT_STATUS}_export_templates.tpz"
+          BASE_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_STATUS}"
+
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}"
+          curl -fSL "${BASE_URL}/${BIN_ZIP}" -o "/tmp/godot/${BIN_ZIP}"
+          unzip -q "/tmp/godot/${BIN_ZIP}" -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64"
+          sudo ln -sf "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_STATUS}_linux.x86_64" /usr/local/bin/godot
+
+          curl -fSL "${BASE_URL}/${TPZ_FILE}" -o "/tmp/godot/${TPZ_FILE}"
+          unzip -q "/tmp/godot/${TPZ_FILE}" -d /tmp/godot/templates_tmp
+          mv /tmp/godot/templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/"
+          rm -rf /tmp/godot/templates_tmp "/tmp/godot/${BIN_ZIP}" "/tmp/godot/${TPZ_FILE}"
+
+      - name: Run headless import and full regression suite
+        run: |
+          godot --version
+          godot --headless --path . --import --quit
+          godot --headless --path . -s res://tests/run_tests.gd
+
+      - name: Export and package CrazyGames & Poki Web builds
+        run: |
+          set -euo pipefail
+          mkdir -p builds/crazygames builds/poki builds/portals
+          godot --headless --path . --export-release "Web CrazyGames" builds/crazygames/index.html
+          cp -r builds/crazygames/* builds/poki/
+
+          python3 tools/inject_portal_sdk.py builds/crazygames/index.html web/crazygames_head.html
+          python3 tools/inject_portal_sdk.py builds/poki/index.html web/poki_head.html
+
+          (cd builds/crazygames && zip -r ../portals/kaiju-bento-crazygames.zip .)
+          (cd builds/poki && zip -r ../portals/kaiju-bento-poki.zip .)
+
+          SIZE_BYTES=$(stat -c%s builds/portals/kaiju-bento-crazygames.zip)
+          SIZE_MB=$((SIZE_BYTES / 1048576))
+          echo "CrazyGames zip size: ${SIZE_MB} MB (${SIZE_BYTES} bytes)"
+          if [ "$SIZE_BYTES" -gt 20971520 ]; then
+            echo "WARNING: Bundle exceeds 20MB CrazyGames mobile homepage target."
+          fi
+          ls -lh builds/portals/
+
+      - name: Upload CrazyGames & Poki Web Zip Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaiju-bento-web-portals-${{ github.ref_name }}
+          path: |
+            builds/portals/kaiju-bento-crazygames.zip
+            builds/portals/kaiju-bento-poki.zip

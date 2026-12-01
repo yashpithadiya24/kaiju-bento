@@ -1,11 +1,14 @@
 class_name HighwayViewport
 extends Control
 
+signal mute_button_pressed()
+
 var backdrop: HighwayBackdrop = null
 var truck: MechTruckActor = null
 var kaiju: KaijuActor = null
 var projectiles: RamenProjectileLayer = null
 var hud_bar: ChaseHudBar = null
+var mute_button: Button = null
 var _distance_ratio: float = 0.85
 
 
@@ -48,7 +51,27 @@ func ensure_children() -> void:
 		hud_bar.offset_bottom = 88.0
 		add_child(hud_bar)
 
+	if mute_button == null:
+		mute_button = Button.new()
+		mute_button.name = "HudMuteButton"
+		mute_button.text = "SFX ON"
+		mute_button.anchor_left = 1.0
+		mute_button.anchor_right = 1.0
+		mute_button.offset_left = -114.0
+		mute_button.offset_right = -18.0
+		mute_button.offset_top = 8.0
+		mute_button.offset_bottom = 42.0
+		mute_button.add_theme_font_size_override("font_size", 16)
+		mute_button.add_theme_stylebox_override("normal", FlavorPalette.make_rounded_box(Color(0.14, 0.18, 0.28, 0.90), Color(0.45, 0.85, 1.0, 0.9), 8, 2))
+		mute_button.pressed.connect(func() -> void: mute_button_pressed.emit())
+		add_child(mute_button)
+
 	_layout_actors()
+
+
+func set_muted_display(muted: bool) -> void:
+	if mute_button != null:
+		mute_button.text = "MUTED" if muted else "SFX ON"
 
 
 func _layout_actors() -> void:

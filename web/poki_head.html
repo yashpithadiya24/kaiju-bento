@@ -1,0 +1,61 @@
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<script>
+(function () {
+  const api = {
+    backend: "noop",
+    ready: false,
+    async init() {
+      try {
+        if (window.PokiSDK) {
+          this.backend = "poki";
+          await window.PokiSDK.init();
+          this.ready = true;
+        }
+      } catch (e) {
+        this.ready = false;
+      }
+    },
+    loadingFinished() {
+      try {
+        if (this.backend === "poki" && this.ready) window.PokiSDK.gameLoadingFinished();
+      } catch (e) {}
+    },
+    gameplayStart() {
+      try {
+        if (this.backend === "poki" && this.ready) window.PokiSDK.gameplayStart();
+      } catch (e) {}
+    },
+    gameplayStop() {
+      try {
+        if (this.backend === "poki" && this.ready) window.PokiSDK.gameplayStop();
+      } catch (e) {}
+    },
+    happytime() {},
+    saveData(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+        return true;
+      } catch (e) { return false; }
+    },
+    loadData(key) {
+      try {
+        return window.localStorage.getItem(key) || "";
+      } catch (e) { return ""; }
+    },
+    requestAd(adType, onStart, onFinish, onError) {
+      try {
+        if (this.backend === "poki" && this.ready) {
+          onStart(adType);
+          const p = adType === "rewarded" ? window.PokiSDK.rewardedBreak() : window.PokiSDK.commercialBreak();
+          p.then((ok) => onFinish(adType, adType === "rewarded" ? Boolean(ok) : false))
+           .catch(() => onError(adType, "error"));
+          return;
+        }
+      } catch (e) {}
+      onError(adType, "unavailable");
+    }
+  };
+  window.__kbPlatform = api;
+  api.init();
+})();
+</script>

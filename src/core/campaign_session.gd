@@ -6,6 +6,7 @@ var coins: int = 0
 var completed_stages: Dictionary = {}
 var upgrade_levels: Dictionary = {"cannon_power": 0, "broth_heat": 0, "turbo_speed": 0}
 var settings: Dictionary = {"muted": false, "haptics_enabled": true}
+var endless_best_wave: int = 0
 
 
 func reset() -> void:
@@ -14,6 +15,7 @@ func reset() -> void:
 	completed_stages = {}
 	upgrade_levels = {"cannon_power": 0, "broth_heat": 0, "turbo_speed": 0}
 	settings = {"muted": false, "haptics_enabled": true}
+	endless_best_wave = 0
 
 
 func to_dict() -> Dictionary:
@@ -27,6 +29,7 @@ func to_dict() -> Dictionary:
 		"completed_stages": stages_out,
 		"upgrade_levels": upgrade_levels.duplicate(),
 		"settings": settings.duplicate(),
+		"endless_best_wave": endless_best_wave,
 	}
 
 
@@ -54,6 +57,35 @@ func from_dict(data: Dictionary) -> void:
 	if raw_settings is Dictionary:
 		settings["muted"] = bool((raw_settings as Dictionary).get("muted", false))
 		settings["haptics_enabled"] = bool((raw_settings as Dictionary).get("haptics_enabled", true))
+	endless_best_wave = maxi(0, int(data.get("endless_best_wave", 0)))
+
+
+func is_endless_unlocked() -> bool:
+	return get_stage_stars(StageCatalog.get_stage_count()) > 0
+
+
+func grant_bonus_coins(amount: int) -> int:
+	coins += maxi(0, amount)
+	return coins
+
+
+func spend_coins(amount: int) -> bool:
+	if amount <= 0 or coins < amount:
+		return false
+	coins -= amount
+	return true
+
+
+func record_endless_wave(wave: int, coins_earned: int) -> Dictionary:
+	endless_best_wave = maxi(endless_best_wave, wave)
+	var earned: int = maxi(0, coins_earned)
+	coins += earned
+	return {
+		"wave": wave,
+		"best_wave": endless_best_wave,
+		"coins_earned": earned,
+		"total_coins": coins,
+	}
 
 
 func get_upgrade_level(upgrade_id: String) -> int:

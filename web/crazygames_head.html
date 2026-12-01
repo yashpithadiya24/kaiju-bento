@@ -1,0 +1,87 @@
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<script>
+(function () {
+  const api = {
+    backend: "noop",
+    ready: false,
+    async init() {
+      try {
+        if (window.CrazyGames && window.CrazyGames.SDK) {
+          this.backend = "crazygames";
+          await window.CrazyGames.SDK.init();
+          this.ready = true;
+        } else if (window.PokiSDK) {
+          this.backend = "poki";
+          await window.PokiSDK.init();
+          this.ready = true;
+        }
+      } catch (e) {
+        this.ready = false;
+      }
+    },
+    loadingFinished() {
+      try {
+        if (this.backend === "crazygames" && this.ready) window.CrazyGames.SDK.game.loadingStop();
+        else if (this.backend === "poki" && this.ready) window.PokiSDK.gameLoadingFinished();
+      } catch (e) {}
+    },
+    gameplayStart() {
+      try {
+        if (this.backend === "crazygames" && this.ready) window.CrazyGames.SDK.game.gameplayStart();
+        else if (this.backend === "poki" && this.ready) window.PokiSDK.gameplayStart();
+      } catch (e) {}
+    },
+    gameplayStop() {
+      try {
+        if (this.backend === "crazygames" && this.ready) window.CrazyGames.SDK.game.gameplayStop();
+        else if (this.backend === "poki" && this.ready) window.PokiSDK.gameplayStop();
+      } catch (e) {}
+    },
+    happytime() {
+      try {
+        if (this.backend === "crazygames" && this.ready) window.CrazyGames.SDK.game.happytime();
+      } catch (e) {}
+    },
+    saveData(key, val) {
+      try {
+        if (this.backend === "crazygames" && this.ready && window.CrazyGames.SDK.data) {
+          window.CrazyGames.SDK.data.setItem(key, val);
+          return true;
+        }
+        window.localStorage.setItem(key, val);
+        return true;
+      } catch (e) { return false; }
+    },
+    loadData(key) {
+      try {
+        if (this.backend === "crazygames" && this.ready && window.CrazyGames.SDK.data) {
+          return window.CrazyGames.SDK.data.getItem(key) || "";
+        }
+        return window.localStorage.getItem(key) || "";
+      } catch (e) { return ""; }
+    },
+    requestAd(adType, onStart, onFinish, onError) {
+      try {
+        if (this.backend === "crazygames" && this.ready) {
+          window.CrazyGames.SDK.ad.requestAd(adType, {
+            adStarted: () => onStart(adType),
+            adFinished: () => onFinish(adType, adType === "rewarded"),
+            adError: (err) => onError(adType, String(err && err.code ? err.code : err || "error")),
+          });
+          return;
+        }
+        if (this.backend === "poki" && this.ready) {
+          onStart(adType);
+          const p = adType === "rewarded" ? window.PokiSDK.rewardedBreak() : window.PokiSDK.commercialBreak();
+          p.then((ok) => onFinish(adType, adType === "rewarded" ? Boolean(ok) : false))
+           .catch(() => onError(adType, "error"));
+          return;
+        }
+      } catch (e) {}
+      onError(adType, "unavailable");
+    }
+  };
+  window.__kbPlatform = api;
+  api.init();
+})();
+</script>

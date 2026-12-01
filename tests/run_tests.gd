@@ -23,6 +23,10 @@ const TestAudioAndHapticsScript := preload("res://tests/unit/test_audio_and_hapt
 const TestBalanceAndQaScript := preload("res://tests/unit/test_balance_and_qa.gd")
 const TestStoreMetadataScript := preload("res://tests/unit/test_store_metadata.gd")
 const TestReleasePipelineScript := preload("res://tests/unit/test_release_pipeline.gd")
+const TestPlatformBridgeScript := preload("res://tests/unit/test_platform_bridge.gd")
+const TestWebUxFramingScript := preload("res://tests/unit/test_web_ux_framing.gd")
+const TestMonetizationAndEndlessScript := preload("res://tests/unit/test_monetization_and_endless.gd")
+const TestCrazyGamesPortalKitScript := preload("res://tests/unit/test_crazygames_portal_kit.gd")
 
 
 func _initialize() -> void:
@@ -52,6 +56,10 @@ func _initialize() -> void:
 	TestBalanceAndQaScript.run(t)
 	TestStoreMetadataScript.run(t)
 	TestReleasePipelineScript.run(t)
+	TestPlatformBridgeScript.run(t)
+	TestWebUxFramingScript.run(t)
+	TestMonetizationAndEndlessScript.run(t)
+	TestCrazyGamesPortalKitScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())

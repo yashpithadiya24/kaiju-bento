@@ -40,17 +40,10 @@ var _hazard_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _init(stage_id: int = 1, seed_value: int = -1, upgrades: Dictionary = {}) -> void:
-	stage_config = StageCatalog.get_stage(stage_id)
-	if stage_config.is_empty():
-		stage_config = StageCatalog.get_stage(1)
-
-	target_fullness = float(stage_config["target_fullness"])
-	distance = float(stage_config["start_distance"])
-	max_distance = float(stage_config["max_distance"])
-	approach_speed = float(stage_config["approach_speed"])
-	knockback_per_100_fp = float(stage_config["knockback_per_100_fp"])
-	hazard_type = str(stage_config["hazard_type"])
-	hazard_interval = float(stage_config["hazard_interval"])
+	var cfg: Dictionary = StageCatalog.get_stage(stage_id)
+	if cfg.is_empty():
+		cfg = StageCatalog.get_stage(1)
+	apply_custom_config(cfg)
 
 	cannon_power_mult = maxf(0.1, float(upgrades.get("cannon_power_mult", 1.0)))
 	broth_heat_bonus = maxf(0.0, float(upgrades.get("broth_heat_bonus", 0.0)))
@@ -63,6 +56,19 @@ func _init(stage_id: int = 1, seed_value: int = -1, upgrades: Dictionary = {}) -
 		_hazard_rng.randomize()
 
 	tray = _tray_gen.deal_tray(board)
+
+
+func apply_custom_config(cfg: Dictionary) -> void:
+	if cfg.is_empty():
+		return
+	stage_config = cfg.duplicate(true)
+	target_fullness = float(stage_config["target_fullness"])
+	distance = float(stage_config["start_distance"])
+	max_distance = float(stage_config["max_distance"])
+	approach_speed = float(stage_config["approach_speed"])
+	knockback_per_100_fp = float(stage_config["knockback_per_100_fp"])
+	hazard_type = str(stage_config["hazard_type"])
+	hazard_interval = float(stage_config["hazard_interval"])
 
 
 func is_finished() -> bool:

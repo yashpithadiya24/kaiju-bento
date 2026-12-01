@@ -10,10 +10,13 @@ var simulator: StageSimulator = null
 var highway_viewport: HighwayViewport = null
 var juice_fx: JuiceFxLayer = null
 var audio: AudioHapticsManager = null
+var platform: PlatformBridge = null
 var chase_active: bool = true
 
 var _display_fullness: float = 0.0
 var _last_emitted_state: int = StageSimulator.RunState.ACTIVE
+var _was_muted_before_ad: bool = false
+var _was_chasing_before_ad: bool = false
 
 
 func bind(sim: StageSimulator, hv: HighwayViewport) -> void:
@@ -39,6 +42,36 @@ func bind_juice(fx: JuiceFxLayer) -> void:
 
 func bind_audio(mgr: AudioHapticsManager) -> void:
 	audio = mgr
+
+
+func bind_platform(bridge: PlatformBridge) -> void:
+	if platform != null:
+		if platform.ad_started.is_connected(_on_ad_started):
+			platform.ad_started.disconnect(_on_ad_started)
+		if platform.ad_finished.is_connected(_on_ad_ended):
+			platform.ad_finished.disconnect(_on_ad_ended)
+		if platform.ad_error.is_connected(_on_ad_ended):
+			platform.ad_error.disconnect(_on_ad_ended)
+	platform = bridge
+	if platform != null:
+		platform.ad_started.connect(_on_ad_started)
+		platform.ad_finished.connect(_on_ad_ended)
+		platform.ad_error.connect(_on_ad_ended)
+
+
+func _on_ad_started(_ad_type: String) -> void:
+	_was_chasing_before_ad = chase_active
+	set_chase_active(false)
+	_was_muted_before_ad = audio.is_muted() if audio != null else false
+	if audio != null:
+		audio.set_muted(true)
+
+
+func _on_ad_ended(_ad_type: String, _arg2: Variant) -> void:
+	if audio != null and not _was_muted_before_ad:
+		audio.set_muted(false)
+	if _was_chasing_before_ad and simulator != null and not simulator.is_finished():
+		set_chase_active(true)
 
 
 func set_chase_active(active: bool) -> void:
@@ -154,6 +187,9 @@ func _finish_victory_visuals() -> void:
 		highway_viewport.kaiju.trigger_starry_eyed()
 	if _last_emitted_state != StageSimulator.RunState.VICTORY:
 		_last_emitted_state = StageSimulator.RunState.VICTORY
+		if platform != null:
+			platform.notify_gameplay_stop()
+			platform.notify_happytime()
 		if audio != null:
 			audio.play_sfx("victory")
 			audio.trigger_haptic(55)
@@ -162,6 +198,8 @@ func _finish_victory_visuals() -> void:
 
 func _emit_defeat(defeat_state: int) -> void:
 	_last_emitted_state = defeat_state
+	if platform != null:
+		platform.notify_gameplay_stop()
 	if audio != null:
 		audio.play_sfx("defeat")
 		audio.trigger_haptic(45)

@@ -2,6 +2,7 @@ class_name GameFlowOverlay
 extends Control
 
 signal play_requested()
+signal quick_play_requested()
 signal stage_selected(stage_id: int)
 signal retry_requested(stage_id: int)
 signal next_stage_requested(stage_id: int)
@@ -9,6 +10,10 @@ signal map_requested()
 signal garage_requested()
 signal upgrade_purchased(upgrade_id: String)
 signal mute_toggled()
+signal double_coins_requested()
+signal revive_ad_requested()
+signal revive_coins_requested()
+signal endless_requested()
 
 enum ScreenState {
 	TITLE = 0,
@@ -102,7 +107,9 @@ func show_title() -> void:
 	_add_label("MONSTER TRUCKER EXPRESS", 28, Color(0.32, 0.90, 1.0, 1.0))
 	_add_label("Clear bento lines to fire steaming ramen mortars\nand calm the chasing Kaiju!", 22, Color(0.90, 0.92, 0.96, 0.92))
 	var start_btn: Button = _add_button("START EXPRESS", Color(0.94, 0.42, 0.18, 1.0))
-	start_btn.pressed.connect(func() -> void: play_requested.emit())
+	start_btn.pressed.connect(func() -> void: quick_play_requested.emit())
+	var map_btn: Button = _add_button("STAGE MAP", Color(0.22, 0.44, 0.68, 1.0), 60.0, 22)
+	map_btn.pressed.connect(func() -> void: play_requested.emit())
 	_add_mute_button()
 
 
@@ -131,10 +138,11 @@ func show_stage_map(session: CampaignSession) -> void:
 
 	var garage_btn: Button = _add_button("GARAGE UPGRADES", Color(0.92, 0.54, 0.16, 1.0), 68.0, 24)
 	garage_btn.pressed.connect(func() -> void: garage_requested.emit())
+	ModalAdBuilder.add_endless_map_button(_content, session, func() -> void: endless_requested.emit())
 	_add_mute_button()
 
 
-func show_victory(stage_id: int, summary: Dictionary) -> void:
+func show_victory(stage_id: int, summary: Dictionary, can_double: bool = false) -> void:
 	ensure_ui()
 	_clear_content()
 	_screen_state = ScreenState.VICTORY
@@ -149,6 +157,7 @@ func show_victory(stage_id: int, summary: Dictionary) -> void:
 
 	_add_label("KAIJU CALMED! ★".replace("★", "★".repeat(stars)), 44, Color(1.0, 0.90, 0.28, 1.0))
 	_add_label("STAGE %d CLEAR  •  +%d COINS (TOTAL: %d)" % [stage_id, earned, total], 24, Color(0.95, 0.96, 0.98, 1.0))
+	ModalAdBuilder.add_victory_double_button(_content, earned, can_double, func() -> void: double_coins_requested.emit())
 
 	if next_id > 0:
 		var next_btn: Button = _add_button("NEXT STAGE (STAGE %d)" % next_id, Color(0.20, 0.68, 0.42, 1.0))
@@ -164,7 +173,7 @@ func show_victory(stage_id: int, summary: Dictionary) -> void:
 	garage_btn.pressed.connect(func() -> void: garage_requested.emit())
 
 
-func show_defeat(stage_id: int, run_state: int) -> void:
+func show_defeat(stage_id: int, run_state: int, can_revive: bool = false, session: CampaignSession = null) -> void:
 	ensure_ui()
 	_clear_content()
 	_screen_state = ScreenState.DEFEAT
@@ -175,6 +184,7 @@ func show_defeat(stage_id: int, run_state: int) -> void:
 	var reason: String = "KAIJU CAUGHT THE TRUCK!" if run_state == StageSimulator.RunState.DEFEAT_CAUGHT else "BENTO BOARD JAMMED!"
 	_add_label("STAGE %d FAILED" % stage_id, 44, Color(1.0, 0.36, 0.36, 1.0))
 	_add_label(reason, 26, Color(0.96, 0.88, 0.86, 1.0))
+	ModalAdBuilder.add_defeat_revive_buttons(_content, session, can_revive, func() -> void: revive_ad_requested.emit(), func() -> void: revive_coins_requested.emit())
 
 	var retry_btn: Button = _add_button("RETRY STAGE %d" % stage_id, Color(0.90, 0.30, 0.26, 1.0))
 	retry_btn.pressed.connect(func() -> void: retry_requested.emit(stage_id))
