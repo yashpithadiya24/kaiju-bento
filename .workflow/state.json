@@ -1,12 +1,12 @@
 {
   "project": "kaiju-bento",
   "title": "Kaiju Bento: Monster Trucker Express",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engine": "Godot 4.7.1",
   "renderer": "gl_compatibility",
   "package_id": "com.yash.kaijubento",
-  "current_phase": 7,
-  "current_subphase": "7.4",
+  "current_phase": 8,
+  "current_subphase": "8.4",
   "status": "awaiting_phase_gate",
   "testing_policy": "phase_end_only",
   "locked_decisions": ["D-001", "D-002", "D-003", "D-004", "D-005", "D-006", "D-007", "D-008"],
@@ -18,7 +18,8 @@
     "4": { "name": "3 Kaiju Bosses, Garage Upgrades & Persistence", "status": "completed", "subphases": { "4.1": "completed", "4.2": "completed", "4.3": "completed" }, "manual_test_passed": true },
     "5": { "name": "Anime-Arcade 2D Art Swap, Juice & Audio", "status": "completed", "subphases": { "5.1": "completed", "5.2": "completed", "5.3": "completed" }, "manual_test_passed": true },
     "6": { "name": "Final Polish, Balance & Publishable Release Build", "status": "awaiting_manual_test", "subphases": { "6.1": "completed", "6.2": "completed", "6.3": "completed" }, "manual_test_passed": false },
-    "7": { "name": "Web Portal & CrazyGames Launch", "status": "awaiting_manual_test", "subphases": { "7.1": "completed", "7.2": "completed", "7.3": "completed", "7.4": "completed" }, "manual_test_passed": false }
+    "7": { "name": "Web Portal & CrazyGames Launch", "status": "awaiting_manual_test", "subphases": { "7.1": "completed", "7.2": "completed", "7.3": "completed", "7.4": "completed" }, "manual_test_passed": false },
+    "8": { "name": "Mobile + PC Adaptive Polish, Store & 2.5D Arcade Juice", "status": "awaiting_manual_test", "subphases": { "8.1": "completed", "8.2": "completed", "8.3": "completed", "8.4": "completed" }, "manual_test_passed": false }
   },
   "last_verified_tag": "phase-5",
   "last_updated": "2026-12-01"

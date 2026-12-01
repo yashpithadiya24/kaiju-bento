@@ -2,6 +2,7 @@ class_name HighwayViewport
 extends Control
 
 signal mute_button_pressed()
+signal pause_button_pressed()
 
 var backdrop: HighwayBackdrop = null
 var truck: MechTruckActor = null
@@ -9,6 +10,7 @@ var kaiju: KaijuActor = null
 var projectiles: RamenProjectileLayer = null
 var hud_bar: ChaseHudBar = null
 var mute_button: Button = null
+var pause_button: Button = null
 var _distance_ratio: float = 0.85
 
 
@@ -48,25 +50,35 @@ func ensure_children() -> void:
 		hud_bar = ChaseHudBar.new()
 		hud_bar.name = "ChaseHudBar"
 		hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		hud_bar.offset_bottom = 88.0
+		hud_bar.offset_bottom = ChaseHudBar.HUD_STRIP_HEIGHT
 		add_child(hud_bar)
 
+	if pause_button == null:
+		pause_button = _make_hud_btn("HudPauseButton", "PAUSE", -232.0, -128.0, Color(0.92, 0.64, 0.22, 0.9))
+		pause_button.pressed.connect(func() -> void: pause_button_pressed.emit())
+
 	if mute_button == null:
-		mute_button = Button.new()
-		mute_button.name = "HudMuteButton"
-		mute_button.text = "SFX ON"
-		mute_button.anchor_left = 1.0
-		mute_button.anchor_right = 1.0
-		mute_button.offset_left = -114.0
-		mute_button.offset_right = -18.0
-		mute_button.offset_top = 8.0
-		mute_button.offset_bottom = 42.0
-		mute_button.add_theme_font_size_override("font_size", 16)
-		mute_button.add_theme_stylebox_override("normal", FlavorPalette.make_rounded_box(Color(0.14, 0.18, 0.28, 0.90), Color(0.45, 0.85, 1.0, 0.9), 8, 2))
+		mute_button = _make_hud_btn("HudMuteButton", "SFX ON", -120.0, -16.0, Color(0.45, 0.85, 1.0, 0.9))
 		mute_button.pressed.connect(func() -> void: mute_button_pressed.emit())
-		add_child(mute_button)
 
 	_layout_actors()
+
+
+func _make_hud_btn(node_name: String, label_txt: String, left_off: float, right_off: float, border_col: Color) -> Button:
+	var btn: Button = Button.new()
+	btn.name = node_name
+	btn.text = label_txt
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.anchor_left = 1.0
+	btn.anchor_right = 1.0
+	btn.offset_left = left_off
+	btn.offset_right = right_off
+	btn.offset_top = 8.0
+	btn.offset_bottom = 44.0
+	btn.add_theme_font_size_override("font_size", 16)
+	btn.add_theme_stylebox_override("normal", FlavorPalette.make_rounded_box(Color(0.14, 0.18, 0.28, 0.92), border_col, 8, 2))
+	add_child(btn)
+	return btn
 
 
 func set_muted_display(muted: bool) -> void:
@@ -91,7 +103,7 @@ func _layout_actors() -> void:
 		kaiju.position = Vector2(lerpf(w * 0.30, w * 0.70, _distance_ratio), road_y - kaiju_size * 0.64)
 
 	if hud_bar != null:
-		hud_bar.offset_bottom = 88.0
+		hud_bar.offset_bottom = ChaseHudBar.HUD_STRIP_HEIGHT
 
 
 func set_distance_ratio(ratio: float) -> void:

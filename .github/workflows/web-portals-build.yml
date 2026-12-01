@@ -5,6 +5,7 @@ on:
   push:
     tags:
       - "phase-7*"
+      - "phase-8*"
       - "portal-*"
 
 permissions:

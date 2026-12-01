@@ -7,6 +7,8 @@ const WHEEL_SPIN_SPEED: float = 14.0
 const RECOIL_DECAY_SPEED: float = 75.0
 const RECOIL_KICK_PX: float = 16.0
 
+var skin_tint: Color = Color.WHITE
+
 var _bob_phase: float = 0.0
 var _wheel_angle: float = 0.0
 var _recoil_offset: float = 0.0
@@ -68,7 +70,7 @@ func _draw() -> void:
 	var tex: Texture2D = SpriteRegistry.get_mech_truck_texture()
 	if tex != null:
 		var dst: Rect2 = _fit_rect(tex.get_size(), Rect2(Vector2(-_recoil_offset * 0.65, bob), Vector2(w, h)))
-		draw_texture_rect(tex, dst, false)
+		draw_texture_rect(tex, dst, false, skin_tint)
 		if _recoil_offset > 4.0:
 			var muzzle: Vector2 = get_cannon_muzzle_local()
 			var flash_alpha: float = clampf((_recoil_offset - 4.0) / (RECOIL_KICK_PX - 4.0), 0.25, 1.0)
@@ -94,7 +96,7 @@ func _draw() -> void:
 	# Rear ramen kitchen cargo box
 	var cargo_rect: Rect2 = Rect2(w * 0.34, h * 0.34 + bob, w * 0.56, h * 0.40)
 	draw_style_box(
-		FlavorPalette.make_rounded_box(Color(0.86, 0.22, 0.26, 1.0), Color(1.0, 0.84, 0.30, 1.0), 10, 3),
+		FlavorPalette.make_rounded_box(Color(0.86, 0.22, 0.26, 1.0) * skin_tint, Color(1.0, 0.84, 0.30, 1.0), 10, 3),
 		cargo_rect
 	)
 	# Neon horizontal stripe + ramen bowl badge on cargo side

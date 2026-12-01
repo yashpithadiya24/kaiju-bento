@@ -9,6 +9,8 @@ signal hazard_triggered(event: Dictionary)
 var simulator: StageSimulator = null
 var highway_viewport: HighwayViewport = null
 var juice_fx: JuiceFxLayer = null
+var charge_orbs: ChargeOrbLayer = null
+var grid_view: BentoGridView = null
 var audio: AudioHapticsManager = null
 var platform: PlatformBridge = null
 var chase_active: bool = true
@@ -38,6 +40,10 @@ func bind(sim: StageSimulator, hv: HighwayViewport) -> void:
 
 func bind_juice(fx: JuiceFxLayer) -> void:
 	juice_fx = fx
+
+
+func bind_charge_orbs(layer: ChargeOrbLayer, gv: BentoGridView) -> void:
+	charge_orbs = layer; grid_view = gv
 
 
 func bind_audio(mgr: AudioHapticsManager) -> void:
@@ -138,10 +144,17 @@ func on_grid_move_applied(result: Dictionary) -> int:
 			var callout: String = JuiceFxLayer.pick_comic_callout(result)
 			if not callout.is_empty():
 				juice_fx.spawn_comic_popup(callout, highway_viewport.global_position + Vector2(highway_viewport.size.x * 0.5, highway_viewport.size.y * 0.45))
+		if charge_orbs != null:
+			if grid_view != null:
+				charge_orbs.spawn_tile_to_cannon_orbs(result.get("cleared_cells", []), result.get("cleared_cell_flavors", {}), grid_view, highway_viewport.get_cannon_muzzle_global())
+			if lines >= 2 or int(result.get("new_streak", 0)) >= 2:
+				charge_orbs.spawn_extruded_ribbon(JuiceFxLayer.pick_comic_callout(result), highway_viewport.global_position + highway_viewport.size * Vector2(0.5, 0.34))
 		if audio != null:
 			audio.play_sfx("clear")
 			audio.play_sfx("cannon")
 			audio.trigger_haptic(38 if lines >= 2 else 22)
+		if platform != null and (lines >= 3 or int(result.get("same_flavor_lines", 0)) >= 1):
+			platform.notify_happytime()
 		volley_launched.emit(launched, fp)
 	else:
 		if bool(result.get("placed", false)) and audio != null:

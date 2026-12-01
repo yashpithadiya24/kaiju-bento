@@ -28,9 +28,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="RootSplit" type="VBoxContainer" parent="SafeAreaMargin"]
+[node name="RootSplit" type="BoxContainer" parent="SafeAreaMargin"]
 layout_mode = 2
 theme_override_constants/separation = 0
+vertical = true
 
 [node name="TopHighwayPanel" type="ColorRect" parent="SafeAreaMargin/RootSplit"]
 unique_name_in_owner = true

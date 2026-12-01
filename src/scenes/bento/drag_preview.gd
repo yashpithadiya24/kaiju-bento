@@ -4,6 +4,8 @@ extends Control
 const THUMB_OFFSET_Y: float = -120.0
 const SHADOW_OFFSET: Vector2 = Vector2(0.0, 12.0)
 
+var active_offset_y: float = THUMB_OFFSET_Y
+
 var _active: bool = false
 var _piece: Dictionary = {}
 var _cell_size: float = 64.0
@@ -13,6 +15,11 @@ var _pointer_local: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 20
+
+
+func set_offset_y(offset: float) -> void:
+	active_offset_y = offset
+	queue_redraw()
 
 
 func start_drag(piece: Dictionary, cell_size: float, global_pointer: Vector2) -> void:
@@ -38,7 +45,7 @@ func is_active() -> bool:
 
 
 func get_lifted_center_global() -> Vector2:
-	return global_position + _pointer_local + Vector2(0.0, THUMB_OFFSET_Y)
+	return global_position + _pointer_local + Vector2(0.0, active_offset_y)
 
 
 func _draw() -> void:
@@ -54,7 +61,7 @@ func _draw() -> void:
 	var gap: float = BentoGridView.CELL_GAP
 	var total_w: float = float(bounds.x) * _cell_size + float(bounds.x - 1) * gap
 	var total_h: float = float(bounds.y) * _cell_size + float(bounds.y - 1) * gap
-	var center: Vector2 = _pointer_local + Vector2(0.0, THUMB_OFFSET_Y)
+	var center: Vector2 = _pointer_local + Vector2(0.0, active_offset_y)
 	var origin: Vector2 = center - Vector2(total_w, total_h) * 0.5
 
 	var shadow_box: StyleBoxFlat = FlavorPalette.make_rounded_box(

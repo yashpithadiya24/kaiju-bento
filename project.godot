@@ -34,6 +34,10 @@ window/stretch/aspect="expand"
 
 pointing/emulate_touch_from_mouse=true
 
+[gui]
+
+theme/custom_font="res://assets/fonts/arcade_bold.ttf"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

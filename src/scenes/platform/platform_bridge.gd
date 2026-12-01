@@ -6,6 +6,7 @@ signal ad_started(ad_type: String)
 signal ad_finished(ad_type: String, rewarded: bool)
 signal ad_error(ad_type: String, reason: String)
 signal sdk_mute_changed(muted: bool)
+signal tab_visibility_changed(hidden: bool)
 
 const CLOUD_SAVE_KEY: String = "kaiju_bento_save"
 
@@ -29,6 +30,7 @@ var _cb_ad_start: Variant = null
 var _cb_ad_finish: Variant = null
 var _cb_ad_error: Variant = null
 var _cb_sdk_mute: Variant = null
+var _cb_visibility: Variant = null
 
 
 func _ready() -> void:
@@ -41,9 +43,12 @@ func detect_backend() -> int:
 		return _backend
 	var detected: Variant = JavaScriptBridge.eval("window.__kbPlatform ? window.__kbPlatform.backend : 'noop'")
 	var name_str: String = str(detected)
+	var api: Variant = JavaScriptBridge.get_interface("__kbPlatform")
+	if api != null:
+		_cb_visibility = JavaScriptBridge.create_callback(_on_js_visibility)
+		api.setVisibilityListener(_cb_visibility)
 	if name_str == "crazygames":
 		_backend = Backend.CRAZYGAMES
-		var api: Variant = JavaScriptBridge.get_interface("__kbPlatform")
 		if api != null:
 			_cb_sdk_mute = JavaScriptBridge.create_callback(_on_js_sdk_mute)
 			api.setMuteListener(_cb_sdk_mute)
@@ -167,6 +172,13 @@ func load_session_from_cloud(session: CampaignSession) -> bool:
 
 func _on_js_sdk_mute(args: Array) -> void:
 	apply_sdk_mute(bool(args[0]) if not args.is_empty() else false)
+
+
+func _on_js_visibility(args: Array) -> void:
+	var hidden: bool = bool(args[0]) if not args.is_empty() else false
+	if hidden:
+		_gameplay_active = false
+	tab_visibility_changed.emit(hidden)
 
 
 func _request_ad(ad_type: String) -> bool:

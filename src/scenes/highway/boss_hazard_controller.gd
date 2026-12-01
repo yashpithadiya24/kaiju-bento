@@ -10,6 +10,7 @@ var highway_viewport: HighwayViewport = null
 var grid_view: BentoGridView = null
 var tray_bar: Control = null
 var feedback_layer: BentoFeedbackLayer = null
+var charge_orbs: ChargeOrbLayer = null
 
 var _tray_shake_timer: float = 0.0
 var _tray_base_x: float = 0.0
@@ -44,6 +45,10 @@ func bind(
 		combat_bus.hazard_triggered.connect(_on_hazard_triggered)
 
 	_sync_telegraph()
+
+
+func bind_charge_orbs(layer: ChargeOrbLayer) -> void:
+	charge_orbs = layer
 
 
 func _process(delta: float) -> void:
@@ -86,30 +91,26 @@ func on_move_applied(result: Dictionary) -> void:
 func _on_hazard_triggered(event: Dictionary) -> void:
 	var htype: String = str(event.get("type", ""))
 	_last_hazard_type = htype
-
+	var ribbon_pos: Vector2 = highway_viewport.global_position + highway_viewport.size * Vector2(0.5, 0.52) if highway_viewport != null else Vector2(540.0, 320.0)
 	match htype:
 		"road_stomp":
 			_tray_shake_timer = TRAY_SHAKE_DURATION
-			if tray_bar != null and not _has_base_x:
-				_tray_base_x = tray_bar.position.x
-				_has_base_x = true
+			if tray_bar != null and not _has_base_x: _tray_base_x = tray_bar.position.x; _has_base_x = true
 			if feedback_layer != null and tray_bar != null:
-				var pos: Vector2 = tray_bar.global_position + Vector2(tray_bar.size.x * 0.5, -16.0)
-				feedback_layer.spawn_floating_label("ROAD STOMP!", pos, Color(1.0, 0.65, 0.22, 1.0))
+				feedback_layer.spawn_floating_label("ROAD STOMP!", tray_bar.global_position + Vector2(tray_bar.size.x * 0.5, -16.0), Color(1.0, 0.65, 0.22, 1.0))
+			if charge_orbs != null: charge_orbs.spawn_extruded_ribbon("ROAD STOMP!", ribbon_pos, Color(1.0, 0.65, 0.22, 1.0))
 		"freeze_cell":
-			if grid_view != null:
-				grid_view.queue_redraw()
+			if grid_view != null: grid_view.queue_redraw()
 			if feedback_layer != null and grid_view != null:
 				var cell: Vector2i = event.get("cell", Vector2i(3, 3)) as Vector2i
-				var pos: Vector2 = grid_view.global_position + grid_view.get_cell_rect(cell.y, cell.x).get_center()
-				feedback_layer.spawn_floating_label("FROST LOCK!", pos, Color(0.50, 0.90, 1.0, 1.0))
+				feedback_layer.spawn_floating_label("FROST LOCK!", grid_view.global_position + grid_view.get_cell_rect(cell.y, cell.x).get_center(), Color(0.50, 0.90, 1.0, 1.0))
+			if charge_orbs != null: charge_orbs.spawn_extruded_ribbon("FROST LOCK!", ribbon_pos, Color(0.50, 0.90, 1.0, 1.0))
 		"magma_sprint":
-			if grid_view != null:
-				grid_view.queue_redraw()
+			if grid_view != null: grid_view.queue_redraw()
 			if feedback_layer != null and grid_view != null:
 				var cell: Vector2i = event.get("cell", Vector2i(3, 3)) as Vector2i
-				var pos: Vector2 = grid_view.global_position + grid_view.get_cell_rect(cell.y, cell.x).get_center()
-				feedback_layer.spawn_floating_label("MAGMA SPRINT! 2x TILE!", pos, Color(1.0, 0.45, 0.18, 1.0))
+				feedback_layer.spawn_floating_label("MAGMA SPRINT! 2x TILE!", grid_view.global_position + grid_view.get_cell_rect(cell.y, cell.x).get_center(), Color(1.0, 0.45, 0.18, 1.0))
+			if charge_orbs != null: charge_orbs.spawn_extruded_ribbon("MAGMA SPRINT!", ribbon_pos, Color(1.0, 0.45, 0.18, 1.0))
 
 
 func _sync_telegraph() -> void:

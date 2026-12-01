@@ -6,9 +6,13 @@
     ready: false,
     sdkMuteAudio: false,
     muteListener: null,
+    visibilityListener: null,
     setMuteListener(cb) {
       this.muteListener = cb;
       try { if (cb) cb(Boolean(this.sdkMuteAudio)); } catch (e) {}
+    },
+    setVisibilityListener(cb) {
+      this.visibilityListener = cb;
     },
     async init() {
       try {
@@ -16,6 +20,7 @@
           this.backend = "crazygames";
           await window.CrazyGames.SDK.init();
           this.ready = true;
+          try { window.CrazyGames.SDK.game.loadingStart(); } catch (e) {}
           const readMute = (s) => Boolean(s && s.muteAudio);
           this.sdkMuteAudio = readMute(window.CrazyGames.SDK.game.settings);
           if (this.muteListener) this.muteListener(this.sdkMuteAudio);
@@ -95,6 +100,15 @@
     }
   };
   window.__kbPlatform = api;
+  document.addEventListener("visibilitychange", () => {
+    const hidden = Boolean(document.hidden);
+    if (hidden) {
+      api.gameplayStop();
+    }
+    try {
+      if (api.visibilityListener) api.visibilityListener(hidden);
+    } catch (e) {}
+  });
   api.init();
 })();
 </script>

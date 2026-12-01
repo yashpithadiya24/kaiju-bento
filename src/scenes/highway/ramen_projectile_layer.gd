@@ -7,6 +7,8 @@ const FLIGHT_DURATION: float = 0.42
 const STAGGER_DELAY: float = 0.09
 const SPLASH_DURATION: float = 0.28
 
+var trail_color: Color = Color(1.0, 0.86, 0.35, 1.0)
+
 var _projectiles: Array[Dictionary] = []
 var _splashes: Array[Dictionary] = []
 
@@ -139,17 +141,17 @@ func _draw() -> void:
 			continue
 		var pos: Vector2 = p["pos"] as Vector2
 		if bowl_tex != null:
-			draw_circle(pos + Vector2(-12.0, 6.0), 12.0, Color(1.0, 0.96, 0.85, 0.40))
+			draw_circle(pos + Vector2(-12.0, 6.0), 12.0, Color(trail_color.r, trail_color.g, trail_color.b, 0.48))
 			draw_set_transform(pos, float(p["angle"]) * 0.35)
 			draw_texture_rect(bowl_tex, Rect2(Vector2(-26.0, -26.0), Vector2(52.0, 52.0)), false)
 			draw_set_transform(Vector2.ZERO, 0.0)
 			continue
 		var flv_col: Color = FlavorPalette.get_flavor_color(int(p["flavor"]))
 		# Steam glow & ramen bowl silhouette
-		draw_circle(pos + Vector2(-10.0, 6.0), 11.0, Color(1.0, 0.96, 0.85, 0.35))
+		draw_circle(pos + Vector2(-10.0, 6.0), 11.0, Color(trail_color.r, trail_color.g, trail_color.b, 0.42))
 		draw_circle(pos, 18.0, Color(0.92, 0.22, 0.22, 1.0))
 		draw_circle(pos + Vector2(0.0, -4.0), 14.0, flv_col)
-		draw_arc(pos, 18.0, 0.0, PI, 16, Color(1.0, 0.86, 0.35, 1.0), 3.0, true)
+		draw_arc(pos, 18.0, 0.0, PI, 16, trail_color, 3.0, true)
 		draw_circle(pos + Vector2(-4.0, -6.0), 4.0, Color(0.98, 0.94, 0.84, 1.0))
 
 	for s: Dictionary in _splashes:
@@ -157,6 +159,7 @@ func _draw() -> void:
 		var pos: Vector2 = s["pos"] as Vector2
 		var col: Color = s["color"] as Color
 		col.a = clampf(1.0 - t, 0.0, 1.0)
-		draw_arc(pos, 14.0 + t * 44.0, 0.0, TAU, 20, col, 4.0 * (1.0 - t * 0.6), true)
-		draw_circle(pos + Vector2(18.0 * t, -22.0 * t), 6.0 * (1.0 - t), Color(1.0, 0.95, 0.65, col.a))
+		var ring_col: Color = Color(trail_color.r, trail_color.g, trail_color.b, col.a)
+		draw_arc(pos, 14.0 + t * 44.0, 0.0, TAU, 20, ring_col, 4.0 * (1.0 - t * 0.6), true)
+		draw_circle(pos + Vector2(18.0 * t, -22.0 * t), 6.0 * (1.0 - t), ring_col)
 		draw_circle(pos + Vector2(-20.0 * t, -14.0 * t), 5.0 * (1.0 - t), col)
