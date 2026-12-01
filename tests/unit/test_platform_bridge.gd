@@ -7,6 +7,7 @@ static func run(t: RefCounted) -> void:
 	_test_bridge_lifecycle_and_idempotency(t)
 	_test_ad_callbacks_and_mute_lock(t)
 	_test_main_and_html_head(t)
+	_test_cloud_session_and_sdk_mute(t)
 
 
 static func _test_bridge_lifecycle_and_idempotency(t: RefCounted) -> void:
@@ -74,4 +75,34 @@ static func _test_main_and_html_head(t: RefCounted) -> void:
 	var html: String = FileAccess.get_file_as_string("res://web/crazygames_head.html")
 	t.assert_true(html.contains("crazygames-sdk-v3.js"), "HTML head loads CrazyGames SDK v3")
 	t.assert_true(html.contains("SDK.init()"), "HTML head initializes CrazyGames SDK v3")
+	t.assert_true(html.contains("addSettingsChangeListener") and html.contains("muteAudio"), "HTML head subscribes to CrazyGames muteAudio settings")
+	main_node.free()
+
+
+static func _test_cloud_session_and_sdk_mute(t: RefCounted) -> void:
+	var pb: PlatformBridge = PlatformBridge.new()
+	var sess_a: CampaignSession = CampaignSession.new()
+	sess_a.record_victory(1, 0.70)
+	sess_a.purchase_upgrade("cannon_power")
+	t.assert_true(pb.save_session_to_cloud(sess_a), "save_session_to_cloud serializes CampaignSession")
+
+	var sess_b: CampaignSession = CampaignSession.new()
+	t.assert_true(pb.load_session_from_cloud(sess_b), "load_session_from_cloud restores CampaignSession")
+	t.assert_eq(sess_b.unlocked_stage, 2, "Cloud load restores unlocked_stage == 2")
+	t.assert_eq(sess_b.coins, 20, "Cloud load restores remaining coins == 20")
+	t.assert_eq(sess_b.get_upgrade_level("cannon_power"), 1, "Cloud load restores cannon_power level 1")
+	pb.free()
+
+	var packed: PackedScene = load("res://src/scenes/Main.tscn") as PackedScene
+	var main_node: Control = packed.instantiate() as Control
+	main_node.call("setup_bento_views", 1)
+	var main_pb: PlatformBridge = main_node.get("platform_bridge") as PlatformBridge
+	var audio: AudioHapticsManager = main_node.get("audio_manager") as AudioHapticsManager
+
+	main_pb.apply_sdk_mute(true)
+	t.assert_true(audio.is_muted(), "SDK muteAudio=true mutes AudioHapticsManager")
+	main_node.call("toggle_mute")
+	t.assert_true(audio.is_muted(), "SDK muteAudio takes priority over in-game toggle_mute")
+	main_pb.apply_sdk_mute(false)
+	t.assert_false(audio.is_muted(), "Clearing SDK muteAudio restores unmuted state when user mute is off")
 	main_node.free()

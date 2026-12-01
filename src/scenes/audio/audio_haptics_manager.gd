@@ -4,6 +4,7 @@ extends Node
 const SFX_POOL_SIZE: int = 4
 
 var _muted: bool = false
+var _sdk_muted: bool = false
 var _haptics_enabled: bool = true
 var _bgm_player: AudioStreamPlayer = null
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -39,19 +40,31 @@ func apply_settings(settings: Dictionary) -> void:
 
 func set_muted(muted: bool) -> void:
 	_muted = muted
-	if _muted and _bgm_player != null and _bgm_player.playing:
+	if is_muted() and _bgm_player != null and _bgm_player.playing:
 		_bgm_player.stop()
 
 
+func set_sdk_muted(muted: bool) -> void:
+	_sdk_muted = muted
+	if is_muted() and _bgm_player != null and _bgm_player.playing:
+		_bgm_player.stop()
+
+
+func is_sdk_muted() -> bool:
+	return _sdk_muted
+
+
 func is_muted() -> bool:
-	return _muted
+	return _muted or _sdk_muted
 
 
 func toggle_mute() -> bool:
+	if _sdk_muted:
+		return true
 	set_muted(not _muted)
-	if not _muted:
+	if not is_muted():
 		start_bgm()
-	return _muted
+	return is_muted()
 
 
 func set_haptics_enabled(enabled: bool) -> void:
@@ -64,7 +77,7 @@ func is_haptics_enabled() -> bool:
 
 func play_sfx(sfx_id: String) -> bool:
 	var stream: AudioStream = RetroSynthBank.get_sfx(sfx_id)
-	if stream == null or _muted:
+	if stream == null or is_muted():
 		return false
 	ensure_players()
 	_last_sfx_played = sfx_id
@@ -77,7 +90,7 @@ func play_sfx(sfx_id: String) -> bool:
 
 
 func start_bgm() -> void:
-	if _muted:
+	if is_muted():
 		return
 	ensure_players()
 	var bgm: AudioStream = RetroSynthBank.get_bgm()

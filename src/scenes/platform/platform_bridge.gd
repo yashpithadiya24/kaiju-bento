@@ -5,6 +5,9 @@ signal gameplay_state_changed(active: bool)
 signal ad_started(ad_type: String)
 signal ad_finished(ad_type: String, rewarded: bool)
 signal ad_error(ad_type: String, reason: String)
+signal sdk_mute_changed(muted: bool)
+
+const CLOUD_SAVE_KEY: String = "kaiju_bento_save"
 
 enum Backend {
 	NOOP = 0,
@@ -16,6 +19,7 @@ var _backend: int = Backend.NOOP
 var _loading_finished_sent: bool = false
 var _gameplay_active: bool = false
 var _ad_in_progress: bool = false
+var _sdk_muted: bool = false
 var _happytime_count: int = 0
 var _mock_ad_succeed: bool = true
 var _mock_ad_error_code: String = "adblock"
@@ -24,6 +28,7 @@ var _cloud_memory_fallback: Dictionary = {}
 var _cb_ad_start: Variant = null
 var _cb_ad_finish: Variant = null
 var _cb_ad_error: Variant = null
+var _cb_sdk_mute: Variant = null
 
 
 func _ready() -> void:
@@ -38,6 +43,10 @@ func detect_backend() -> int:
 	var name_str: String = str(detected)
 	if name_str == "crazygames":
 		_backend = Backend.CRAZYGAMES
+		var api: Variant = JavaScriptBridge.get_interface("__kbPlatform")
+		if api != null:
+			_cb_sdk_mute = JavaScriptBridge.create_callback(_on_js_sdk_mute)
+			api.setMuteListener(_cb_sdk_mute)
 	elif name_str == "poki":
 		_backend = Backend.POKI
 	return _backend
@@ -53,6 +62,15 @@ func is_gameplay_active() -> bool:
 
 func is_ad_in_progress() -> bool:
 	return _ad_in_progress
+
+
+func is_sdk_muted() -> bool:
+	return _sdk_muted
+
+
+func apply_sdk_mute(muted: bool) -> void:
+	_sdk_muted = muted
+	sdk_mute_changed.emit(muted)
 
 
 func get_happytime_count() -> int:
@@ -126,6 +144,29 @@ func load_cloud_json(key: String) -> String:
 		var res: Variant = JavaScriptBridge.eval("window.__kbPlatform ? window.__kbPlatform.loadData(%s) : ''" % js_key)
 		return str(res)
 	return str(_cloud_memory_fallback.get(key, ""))
+
+
+func save_session_to_cloud(session: CampaignSession) -> bool:
+	if session == null:
+		return false
+	return save_cloud_json(CLOUD_SAVE_KEY, JSON.stringify(session.to_dict()))
+
+
+func load_session_from_cloud(session: CampaignSession) -> bool:
+	if session == null:
+		return false
+	var raw: String = load_cloud_json(CLOUD_SAVE_KEY)
+	if raw.strip_edges().is_empty():
+		return false
+	var parser: JSON = JSON.new()
+	if parser.parse(raw) != OK or not (parser.data is Dictionary):
+		return false
+	session.from_dict(parser.data as Dictionary)
+	return true
+
+
+func _on_js_sdk_mute(args: Array) -> void:
+	apply_sdk_mute(bool(args[0]) if not args.is_empty() else false)
 
 
 func _request_ad(ad_type: String) -> bool:

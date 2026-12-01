@@ -84,6 +84,8 @@ func purchase_revive_with_coins() -> bool:
 		return false
 	_revive_used_this_run = true
 	SaveManager.save_session(session, save_path)
+	if platform != null:
+		platform.save_session_to_cloud(session)
 	reward_granted.emit("revive_coins", REVIVE_COIN_COST)
 	return true
 
@@ -120,6 +122,8 @@ func _on_ad_finished(ad_type: String, rewarded: bool) -> void:
 		if session != null:
 			session.grant_bonus_coins(bonus)
 			SaveManager.save_session(session, save_path)
+			if platform != null:
+				platform.save_session_to_cloud(session)
 		reward_granted.emit("double_coins", bonus)
 		if cb.is_valid():
 			cb.call(true)

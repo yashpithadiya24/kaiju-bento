@@ -67,3 +67,14 @@ static func show_clear_feedback(feedback_layer: BentoFeedbackLayer, grid_view: B
 			sum_pos += grid_view.global_position + grid_view.get_cell_rect(coord.y, coord.x).get_center()
 		center_global = sum_pos / float(cleared.size())
 	feedback_layer.spawn_floating_label(BentoFeedbackLayer.format_clear_banner(result), center_global)
+
+
+static func refresh_bento_views(sim: StageSimulator, grid_view: BentoGridView, tray_views: Array[TraySlotView]) -> void:
+	if sim == null:
+		return
+	if grid_view != null:
+		grid_view.set_board(sim.board)
+	for i: int in range(tray_views.size()):
+		var piece: Dictionary = sim.tray[i] if i < sim.tray.size() else {}
+		tray_views[i].set_piece(piece)
+		tray_views[i].set_dimmed(not piece.is_empty() and not GridRules.has_any_valid_placement(sim.board, piece))

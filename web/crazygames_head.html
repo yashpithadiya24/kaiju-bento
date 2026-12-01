@@ -4,12 +4,25 @@
   const api = {
     backend: "noop",
     ready: false,
+    sdkMuteAudio: false,
+    muteListener: null,
+    setMuteListener(cb) {
+      this.muteListener = cb;
+      try { if (cb) cb(Boolean(this.sdkMuteAudio)); } catch (e) {}
+    },
     async init() {
       try {
         if (window.CrazyGames && window.CrazyGames.SDK) {
           this.backend = "crazygames";
           await window.CrazyGames.SDK.init();
           this.ready = true;
+          const readMute = (s) => Boolean(s && s.muteAudio);
+          this.sdkMuteAudio = readMute(window.CrazyGames.SDK.game.settings);
+          if (this.muteListener) this.muteListener(this.sdkMuteAudio);
+          window.CrazyGames.SDK.game.addSettingsChangeListener((newSettings) => {
+            this.sdkMuteAudio = readMute(newSettings);
+            if (this.muteListener) this.muteListener(this.sdkMuteAudio);
+          });
         } else if (window.PokiSDK) {
           this.backend = "poki";
           await window.PokiSDK.init();

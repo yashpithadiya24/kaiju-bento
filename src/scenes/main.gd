@@ -34,14 +34,15 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_apply_safe_area_margins)
 	SaveManager.load_session(session, save_path)
 	setup_bento_views(1)
+	if OS.has_feature("web") and platform_bridge != null and platform_bridge.load_session_from_cloud(session):
+		if audio_manager != null: audio_manager.apply_settings(session.settings)
 	open_title_screen()
 	platform_bridge.notify_loading_finished()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		SaveManager.save_session(session, save_path)
-		if audio_manager != null:
-			audio_manager.stop_bgm()
+		_persist_session()
+		if audio_manager != null: audio_manager.stop_bgm()
 	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		if flow_overlay != null and flow_overlay.get_screen_state() == GameFlowOverlay.ScreenState.GAMEPLAY and audio_manager != null:
 			audio_manager.start_bgm()
@@ -55,12 +56,9 @@ func setup_bento_views(stage_id: int = 1, custom_cfg: Dictionary = {}) -> void:
 	grid_view = MainViewBuilder.ensure_grid(grid_host, grid_view)
 	tray_bar = tray_bar if tray_bar != null else get_node_or_null("%TrayBar") as HBoxContainer
 	MainViewBuilder.ensure_tray(tray_bar, tray_views)
-	if feedback_layer == null:
-		feedback_layer = _mount_child(BentoFeedbackLayer.new(), "", true) as BentoFeedbackLayer
-	if drag_preview == null:
-		drag_preview = _mount_child(DragPreview.new(), "", true) as DragPreview
-	if drag_controller == null:
-		drag_controller = _mount_child(BentoDragController.new()) as BentoDragController
+	if feedback_layer == null: feedback_layer = _mount_child(BentoFeedbackLayer.new(), "", true) as BentoFeedbackLayer
+	if drag_preview == null: drag_preview = _mount_child(DragPreview.new(), "", true) as DragPreview
+	if drag_controller == null: drag_controller = _mount_child(BentoDragController.new()) as BentoDragController
 	drag_controller.bind(simulator, grid_view, tray_views, drag_preview)
 	if not drag_controller.move_applied.is_connected(_on_move_applied):
 		drag_controller.move_applied.connect(_on_move_applied)
@@ -88,6 +86,10 @@ func setup_bento_views(stage_id: int = 1, custom_cfg: Dictionary = {}) -> void:
 	if onboarding_hint == null: onboarding_hint = _mount_child(OnboardingHintLayer.new(), "OnboardingHintLayer", true) as OnboardingHintLayer
 	if not tray_views.is_empty(): onboarding_hint.start_for_stage(stage_id, tray_views[0], grid_view)
 	if platform_bridge == null: platform_bridge = _mount_child(PlatformBridge.new(), "PlatformBridge") as PlatformBridge
+	if not platform_bridge.sdk_mute_changed.is_connected(_on_sdk_mute_changed):
+		platform_bridge.sdk_mute_changed.connect(_on_sdk_mute_changed)
+	audio_manager.set_sdk_muted(platform_bridge.is_sdk_muted())
+	if highway_viewport != null: highway_viewport.set_muted_display(audio_manager.is_muted())
 	combat_bus.bind_platform(platform_bridge)
 	if monetization == null: monetization = _mount_child(MonetizationController.new(), "MonetizationController") as MonetizationController
 	monetization.bind(platform_bridge, session, save_path)
@@ -110,6 +112,14 @@ func setup_bento_views(stage_id: int = 1, custom_cfg: Dictionary = {}) -> void:
 	flow_overlay.set_muted_state(audio_manager.is_muted())
 	flow_overlay.show_gameplay()
 	refresh_bento_views()
+func _persist_session() -> void:
+	SaveManager.save_session(session, save_path)
+	if platform_bridge != null: platform_bridge.save_session_to_cloud(session)
+func _on_sdk_mute_changed(muted: bool) -> void:
+	if audio_manager == null: return
+	audio_manager.set_sdk_muted(muted)
+	if highway_viewport != null: highway_viewport.set_muted_display(audio_manager.is_muted())
+	if flow_overlay != null: flow_overlay.set_muted_state(audio_manager.is_muted())
 
 func _mount_child(node: Node, node_name: String = "", full_rect: bool = false) -> Node:
 	if not node_name.is_empty():
@@ -139,10 +149,8 @@ func open_garage() -> void:
 
 func _on_upgrade_purchased(upgrade_id: String) -> void:
 	var res: Dictionary = session.purchase_upgrade(upgrade_id)
-	if bool(res.get("purchased", false)):
-		SaveManager.save_session(session, save_path)
-	if flow_overlay != null:
-		flow_overlay.show_garage(session)
+	if bool(res.get("purchased", false)): _persist_session()
+	if flow_overlay != null: flow_overlay.show_garage(session)
 func start_stage(stage_id: int) -> void:
 	setup_bento_views(stage_id)
 	_begin_active_run()
@@ -178,9 +186,10 @@ func _apply_revive() -> void:
 	if platform_bridge != null: platform_bridge.notify_gameplay_start()
 func toggle_mute() -> bool:
 	if audio_manager == null: return false
+	if audio_manager.is_sdk_muted(): return true
 	var muted: bool = audio_manager.toggle_mute()
-	session.settings["muted"] = muted
-	SaveManager.save_session(session, save_path)
+	session.settings["muted"] = audio_manager.is_muted()
+	_persist_session()
 	if highway_viewport != null: highway_viewport.set_muted_display(muted)
 	if flow_overlay != null:
 		flow_overlay.set_muted_state(muted)
@@ -199,7 +208,7 @@ func _on_stage_state_changed(new_state: int) -> void:
 			_last_summary["next_stage_id"] = endless_wave + 1
 		else:
 			_last_summary = session.record_victory(current_stage_id, simulator.get_distance_ratio())
-		SaveManager.save_session(session, save_path)
+		_persist_session()
 		flow_overlay.show_victory(disp_id, _last_summary, monetization.can_double_coins() if monetization != null else false)
 	elif new_state == StageSimulator.RunState.DEFEAT_CAUGHT or new_state == StageSimulator.RunState.DEFEAT_DEAD_BOARD:
 		flow_overlay.show_defeat(disp_id, new_state, monetization.can_revive() if monetization != null else false, session)
@@ -214,18 +223,8 @@ func _on_move_applied(result: Dictionary) -> void:
 	if bool(result.get("tray_refilled", false)):
 		for i: int in range(tray_views.size()):
 			tray_views[i].play_slide_in(float(i) * 0.05)
-
 func refresh_bento_views() -> void:
-	if simulator == null:
-		return
-	if grid_view != null:
-		grid_view.set_board(simulator.board)
-	for i: int in range(tray_views.size()):
-		var piece: Dictionary = simulator.tray[i] if i < simulator.tray.size() else {}
-		tray_views[i].set_piece(piece)
-		var unplaceable: bool = not piece.is_empty() and not GridRules.has_any_valid_placement(simulator.board, piece)
-		tray_views[i].set_dimmed(unplaceable)
-
+	MainViewBuilder.refresh_bento_views(simulator, grid_view, tray_views)
 func _apply_safe_area_margins() -> void:
 	if safe_area_margin == null: return
 	var vp_size: Vector2 = get_viewport_rect().size
