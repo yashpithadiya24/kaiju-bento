@@ -78,11 +78,11 @@ func ensure_children() -> void:
 		add_child(hud_bar)
 
 	if pause_button == null:
-		pause_button = _make_icon_btn("HudPauseButton", "pause", "Pause (P / Esc)", -124.0, -76.0, Color(0.92, 0.64, 0.22, 0.95))
+		pause_button = _make_icon_btn("HudPauseButton", "pause", "Pause (P / Esc)", -116.0, -72.0, Color(0.92, 0.64, 0.22, 0.95))
 		pause_button.pressed.connect(func() -> void: pause_button_pressed.emit())
 
 	if mute_button == null:
-		mute_button = _make_icon_btn("HudMuteButton", "mute", "Toggle Audio (M)", -64.0, -16.0, Color(0.45, 0.85, 1.0, 0.95))
+		mute_button = _make_icon_btn("HudMuteButton", "mute", "Toggle Audio (M)", -60.0, -16.0, Color(0.45, 0.85, 1.0, 0.95))
 		mute_button.pressed.connect(func() -> void: mute_button_pressed.emit())
 
 	_layout_actors()
@@ -100,7 +100,7 @@ func _make_icon_btn(node_name: String, kind: String, tip: String, left_off: floa
 	btn.offset_left = left_off
 	btn.offset_right = right_off
 	btn.offset_top = 8.0
-	btn.offset_bottom = 56.0
+	btn.offset_bottom = 52.0
 	btn.add_theme_stylebox_override("normal", FlavorPalette.make_rounded_box(Color(0.14, 0.18, 0.28, 0.92), border_col, 10, 2))
 	btn.add_theme_stylebox_override("hover", FlavorPalette.make_rounded_box(Color(0.22, 0.28, 0.42, 0.96), Color.WHITE, 10, 2))
 	add_child(btn)

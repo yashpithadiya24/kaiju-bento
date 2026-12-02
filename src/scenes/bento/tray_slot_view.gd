@@ -1,8 +1,8 @@
 class_name TraySlotView
 extends Control
 
-const SLOT_PADDING: float = 16.0
-const TILE_GAP: float = 4.0
+const SLOT_PADDING: float = 10.0
+const TILE_GAP: float = 5.0
 const SLIDE_DURATION: float = 0.24
 const SLIDE_START_OFFSET_Y: float = 90.0
 
@@ -112,7 +112,7 @@ func _draw() -> void:
 	)
 	var max_cell_x: float = (avail.x - TILE_GAP * float(bounds.x - 1)) / float(bounds.x)
 	var max_cell_y: float = (avail.y - TILE_GAP * float(bounds.y - 1)) / float(bounds.y)
-	var tile_size: float = clampf(minf(max_cell_x, max_cell_y), 12.0, 56.0)
+	var tile_size: float = clampf(minf(max_cell_x, max_cell_y), 12.0, 78.0)
 
 	var total_w: float = float(bounds.x) * tile_size + float(bounds.x - 1) * TILE_GAP
 	var total_h: float = float(bounds.y) * tile_size + float(bounds.y - 1) * TILE_GAP

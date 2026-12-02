@@ -16,7 +16,7 @@ run/main_scene="res://src/scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/sprites/ui/app_icon.png"
 boot_splash/bg_color=Color(0.0705882, 0.0823529, 0.121569, 1)
-boot_splash/image="res://assets/store/splash_portrait.png"
+boot_splash/image="res://assets/sprites/ui/app_icon.png"
 boot_splash/fullsize=false
 boot_splash/use_filter=true
 

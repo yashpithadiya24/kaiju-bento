@@ -11,7 +11,7 @@ var _counts: Dictionary = {}
 
 func _ready() -> void:
 	name = "BoosterHudBar"
-	custom_minimum_size = Vector2(0.0, 50.0)
+	custom_minimum_size = Vector2(0.0, 52.0)
 	add_theme_constant_override("separation", 10)
 	ensure_buttons()
 
@@ -42,7 +42,7 @@ func ensure_buttons() -> void:
 
 		var lbl: Label = Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 17)
+		lbl.add_theme_font_size_override("font_size", 18)
 		lbl.add_theme_color_override("font_color", Color.WHITE)
 		lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 		lbl.add_theme_constant_override("shadow_offset_x", 1)

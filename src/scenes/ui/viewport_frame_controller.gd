@@ -4,7 +4,8 @@ extends Node
 const TARGET_ASPECT: float = 1080.0 / 1920.0
 const WIDE_TRIGGER_ASPECT: float = 0.72
 const LANDSCAPE_ASPECT_THRESHOLD: float = 1.05
-const LANDSCAPE_SIDE_MARGIN: int = 16
+const PORTRAIT_SCALE_SIZE: Vector2i = Vector2i(1080, 1920)
+const LANDSCAPE_SCALE_SIZE: Vector2i = Vector2i(1920, 1080)
 
 var _side_art: Control = null
 
@@ -49,32 +50,47 @@ static func is_landscape_mode(viewport_size: Vector2) -> bool:
 	return viewport_size.x > viewport_size.y * LANDSCAPE_ASPECT_THRESHOLD
 
 
+static func get_target_content_scale_size(window_size: Vector2i) -> Vector2i:
+	if window_size.x <= 0 or window_size.y <= 0:
+		return PORTRAIT_SCALE_SIZE
+	return LANDSCAPE_SCALE_SIZE if window_size.x > int(round(float(window_size.y) * LANDSCAPE_ASPECT_THRESHOLD)) else PORTRAIT_SCALE_SIZE
+
+
 func apply_responsive_layout(
 	root_split: BoxContainer,
 	safe_margin: MarginContainer,
 	base_margins: Dictionary,
 	viewport_size: Vector2
 ) -> bool:
-	var landscape: bool = is_landscape_mode(viewport_size)
+	var fallback_px: Vector2i = Vector2i(int(round(viewport_size.x)), int(round(viewport_size.y)))
+	var target_scale: Vector2i = get_target_content_scale_size(fallback_px)
+	if is_inside_tree():
+		var win: Window = get_window()
+		if win != null:
+			var win_px: Vector2i = win.size if win.size.x > 0 and win.size.y > 0 else fallback_px
+			target_scale = get_target_content_scale_size(win_px)
+			if win.content_scale_size != target_scale:
+				win.content_scale_size = target_scale
+
+	var landscape: bool = (target_scale == LANDSCAPE_SCALE_SIZE)
 	if root_split != null:
 		root_split.vertical = not landscape
 		if root_split.get_child_count() >= 2:
 			var top_panel: Control = root_split.get_child(0) as Control
 			var bottom_panel: Control = root_split.get_child(1) as Control
 			if top_panel != null:
-				top_panel.size_flags_stretch_ratio = 4.8 if landscape else 4.0
+				top_panel.size_flags_stretch_ratio = 4.7 if landscape else 4.0
 			if bottom_panel != null:
-				bottom_panel.size_flags_stretch_ratio = 5.2 if landscape else 6.0
+				bottom_panel.size_flags_stretch_ratio = 5.3 if landscape else 6.0
 		var pc_hint: Control = root_split.get_node_or_null("BottomBentoPanel/BentoMargin/BentoLayout/PcControlsHint") as Control
 		if pc_hint != null:
 			pc_hint.visible = landscape
 
-	var extra_x: int = LANDSCAPE_SIDE_MARGIN if landscape else 0
 	if safe_margin != null:
-		safe_margin.add_theme_constant_override("margin_left", int(base_margins.get("left", 0)) + extra_x)
-		safe_margin.add_theme_constant_override("margin_right", int(base_margins.get("right", 0)) + extra_x)
-		safe_margin.add_theme_constant_override("margin_top", int(base_margins.get("top", 0)))
-		safe_margin.add_theme_constant_override("margin_bottom", int(base_margins.get("bottom", 0)))
+		safe_margin.add_theme_constant_override("margin_left", 0 if landscape else int(base_margins.get("left", 0)))
+		safe_margin.add_theme_constant_override("margin_right", 0 if landscape else int(base_margins.get("right", 0)))
+		safe_margin.add_theme_constant_override("margin_top", 0 if landscape else int(base_margins.get("top", 0)))
+		safe_margin.add_theme_constant_override("margin_bottom", 0 if landscape else int(base_margins.get("bottom", 0)))
 
 	if _side_art != null:
 		(_side_art as SideArtLayer).side_pad = 0

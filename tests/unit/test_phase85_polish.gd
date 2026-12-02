@@ -84,3 +84,21 @@ static func _test_icon_hud_loader_and_pc_guide(t: RefCounted) -> void:
 	fc.apply_responsive_layout(root_split, main_node.get_node("SafeAreaMargin") as MarginContainer, {}, Vector2(1080.0, 1920.0))
 	t.assert_false(pc_hint.visible, "PcControlsHint is hidden in mobile portrait (1080x1920)")
 	main_node.free()
+
+	t.assert_eq(
+		ViewportFrameController.get_target_content_scale_size(Vector2i(1216, 684)),
+		Vector2i(1920, 1080),
+		"16:9 PC iframe switches content_scale_size to 1920x1080"
+	)
+	t.assert_eq(
+		ViewportFrameController.get_target_content_scale_size(Vector2i(1080, 1920)),
+		Vector2i(1080, 1920),
+		"9:16 mobile portrait keeps content_scale_size at 1080x1920"
+	)
+	t.assert_eq(
+		str(ProjectSettings.get_setting("application/boot_splash/image", "")),
+		"res://assets/sprites/ui/app_icon.png",
+		"Boot splash uses square app_icon.png"
+	)
+	var cg_html: String = FileAccess.get_file_as_string("res://web/crazygames_head.html")
+	t.assert_true(cg_html.contains("#status-splash") and cg_html.contains("radial-gradient"), "crazygames_head.html includes #status-splash & radial-gradient loader CSS")

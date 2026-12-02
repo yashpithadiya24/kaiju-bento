@@ -13,8 +13,8 @@ static func run(t: RefCounted) -> void:
 	)
 	t.assert_eq(
 		str(ProjectSettings.get_setting("application/boot_splash/image", "")),
-		"res://assets/store/splash_portrait.png",
-		"Boot splash points to splash_portrait.png"
+		"res://assets/sprites/ui/app_icon.png",
+		"Boot splash points to app_icon.png"
 	)
 
 	var fg: Texture2D = load("res://assets/store/android_adaptive_fg.png") as Texture2D

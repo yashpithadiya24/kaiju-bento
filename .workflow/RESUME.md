@@ -17,8 +17,8 @@ You are my Lead Game Architect & Workflow Director for **Kaiju Bento: Monster Tr
 - Final signed, publishable Release APK/AAB happens once in Phase 6.
 
 ## Current State
-- **Active Phase:** Phase 8 — Phase Gate Verification (`phase-8` tag, v1.1.1)
-- **Completed:** Phases 0–8 (8.1–8.5, all headless tests passing, `PORTAL_YAML_VALID`).
+- **Active Phase:** Phase 8 — Phase Gate Verification (`phase-8` tag, v1.1.2)
+- **Completed:** Phases 0–8 (8.1–8.6, all headless tests passing, `PORTAL_YAML_VALID`).
 - **Next Step:** Push `phase-8` tag to trigger Web Portals CI (`kaiju-bento-crazygames.zip` & `kaiju-bento-poki.zip`) + Phase 8 Gate build and complete manual playtest.
 
 ## Immediate Instruction for This Chat
