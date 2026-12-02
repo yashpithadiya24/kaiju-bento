@@ -43,7 +43,7 @@ static func _test_store_catalog_and_session(t: RefCounted) -> void:
 	t.assert_true(SaveManager.load_session(s2, TEST_SAVE_PATH), "Store session saves & loads")
 	t.assert_eq(s2.equipped_skin, "cyber_neon", "Equipped skin persists through SaveManager")
 	t.assert_true(s2.is_skin_unlocked("cyber_neon"), "Unlocked skin persists through SaveManager")
-	t.assert_eq(s2.get_booster_count("mega_bowl"), 1, "Booster inventory persists through SaveManager")
+	t.assert_eq(s2.get_booster_count("tray_reroll"), 1, "Booster inventory persists through SaveManager")
 
 
 static func _test_simulator_boosters(t: RefCounted) -> void:
@@ -54,8 +54,8 @@ static func _test_simulator_boosters(t: RefCounted) -> void:
 	var dist_before: float = sim.distance
 	var mega: Dictionary = sim.apply_booster("mega_bowl")
 	t.assert_true(bool(mega.get("applied", false)), "mega_bowl applies")
-	t.assert_eq(int(mega.get("total_firepower", 0)), 260, "mega_bowl deals 260 base FP")
-	t.assert_true(sim.fullness >= 260.0 and sim.distance > dist_before, "mega_bowl increases fullness and pushes Kaiju back")
+	t.assert_eq(int(mega.get("total_firepower", 0)), 160, "mega_bowl deals 160 base FP")
+	t.assert_true(sim.fullness >= 160.0 and sim.distance > dist_before, "mega_bowl increases fullness and pushes Kaiju back")
 
 	var freeze: Dictionary = sim.apply_booster("turbo_freeze")
 	t.assert_true(bool(freeze.get("applied", false)), "turbo_freeze applies")
@@ -74,7 +74,7 @@ static func _test_store_rewards_and_ui(t: RefCounted) -> void:
 	var granted: Array[bool] = []
 	t.assert_true(mc.request_store_reward("booster", "mega_bowl", func(ok: bool) -> void: granted.append(ok)), "Store rewarded booster ad starts")
 	t.assert_true(granted.size() == 1 and granted[0], "Rewarded ad grants free booster")
-	t.assert_eq(sess.get_booster_count("mega_bowl"), 2, "Mega Bowl count increments from 1 to 2")
+	t.assert_eq(sess.get_booster_count("mega_bowl"), 1, "Mega Bowl count increments from 0 to 1")
 
 	pb.set_mock_ad_behavior(false, "adblock")
 	var denied: Array[bool] = []

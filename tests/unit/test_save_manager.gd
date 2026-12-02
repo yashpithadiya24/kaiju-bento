@@ -42,7 +42,7 @@ static func _test_full_round_trip(t: RefCounted) -> void:
 	var b: CampaignSession = CampaignSession.new()
 	t.assert_true(SaveManager.load_session(b, TEST_SAVE_PATH), "load_session restores saved file")
 	t.assert_eq(b.unlocked_stage, 2, "Restored unlocked_stage == 2")
-	t.assert_eq(b.coins, 20, "Restored coins == 20 after 100 payout - 80 upgrade")
+	t.assert_eq(b.coins, 0, "Restored coins == 0 after 80 payout - 80 upgrade")
 	t.assert_eq(b.get_stage_stars(1), 3, "Restored Stage 1 star rating == 3")
 	t.assert_eq(b.get_upgrade_level("cannon_power"), 1, "Restored Cannon Power Lv 1")
 	t.assert_true(bool(b.settings["muted"]), "Restored muted setting == true")
@@ -63,7 +63,7 @@ static func _test_main_autosave_integration(t: RefCounted) -> void:
 	t.assert_true(SaveManager.load_session(reloaded, TEST_SAVE_PATH), "Main auto-saved victory and upgrade")
 	t.assert_eq(reloaded.unlocked_stage, 2, "Auto-saved Stage 2 unlock persists")
 	t.assert_eq(reloaded.get_upgrade_level("turbo_speed"), 1, "Auto-saved Turbo Speed Lv 1 persists")
-	t.assert_eq(reloaded.coins, 20, "Auto-saved remaining coins persist")
+	t.assert_eq(reloaded.coins, 0, "Auto-saved remaining coins persist")
 	main_node.free()
 
 

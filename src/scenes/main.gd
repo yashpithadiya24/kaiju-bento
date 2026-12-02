@@ -67,7 +67,10 @@ func setup_bento_views(stage_id: int = 1, custom_cfg: Dictionary = {}) -> void:
 	tray_bar = tray_bar if tray_bar != null else get_node_or_null("%TrayBar") as HBoxContainer
 	MainViewBuilder.ensure_tray(tray_bar, tray_views)
 	booster_hud = MainViewBuilder.ensure_booster_bar(tray_bar, booster_hud)
-	if booster_hud != null: MainViewBuilder.connect_once(booster_hud.booster_clicked, _on_booster_clicked); booster_hud.refresh_counts(session)
+	if booster_hud != null:
+		MainViewBuilder.connect_once(booster_hud.booster_clicked, _on_booster_clicked)
+		MainViewBuilder.connect_once(booster_hud.booster_ad_clicked, _on_midgame_booster_ad)
+		booster_hud.refresh_counts(session)
 	if feedback_layer == null: feedback_layer = _mount_child(BentoFeedbackLayer.new(), "", true) as BentoFeedbackLayer
 	if drag_preview == null: drag_preview = _mount_child(DragPreview.new(), "", true) as DragPreview
 	if drag_controller == null: drag_controller = _mount_child(BentoDragController.new()) as BentoDragController
@@ -162,10 +165,17 @@ func _on_skin_selected(skin_id: String) -> void:
 	_refresh_store()
 func _on_booster_clicked(booster_id: String) -> void:
 	if simulator == null or simulator.is_finished() or not session.consume_booster(booster_id): return
+	if not _trigger_booster_effect(booster_id): session.add_booster(booster_id, 1); return
+	_persist_session()
+	if booster_hud != null: booster_hud.refresh_counts(session)
+func _on_midgame_booster_ad(booster_id: String) -> void:
+	if simulator != null and not simulator.is_finished() and monetization != null:
+		monetization.request_midgame_booster_ad(booster_id, func(ok: bool) -> void: if ok: _trigger_booster_effect(booster_id))
+func _trigger_booster_effect(booster_id: String) -> bool:
+	if simulator == null or simulator.is_finished(): return false
 	var res: Dictionary = simulator.apply_booster(booster_id)
-	if not bool(res.get("applied", false)): session.add_booster(booster_id, 1); return
-	_persist_session(); if booster_hud != null: booster_hud.refresh_counts(session)
-	MainViewBuilder.apply_booster_fx(booster_id, res, self)
+	if not bool(res.get("applied", false)): return false
+	MainViewBuilder.apply_booster_fx(booster_id, res, self); return true
 func start_stage(stage_id: int) -> void: setup_bento_views(stage_id); _begin_active_run()
 func start_endless_wave(wave: int) -> void: setup_bento_views(1, EndlessModeRules.build_wave_config(wave)); _begin_active_run()
 func _begin_active_run() -> void:

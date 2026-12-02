@@ -8,7 +8,7 @@ var upgrade_levels: Dictionary = {"cannon_power": 0, "broth_heat": 0, "turbo_spe
 var settings: Dictionary = {"muted": false, "haptics_enabled": true}
 var endless_best_wave: int = 0
 var tutorial_seen: bool = false
-var boosters: Dictionary = {"tray_reroll": 1, "mega_bowl": 1, "turbo_freeze": 0}
+var boosters: Dictionary = {"tray_reroll": 1, "mega_bowl": 0, "turbo_freeze": 0}
 var unlocked_skins: Array[String] = ["classic_red"]
 var equipped_skin: String = "classic_red"
 
@@ -20,7 +20,7 @@ func reset() -> void:
 	settings = {"muted": false, "haptics_enabled": true}
 	endless_best_wave = 0
 	tutorial_seen = false
-	boosters = {"tray_reroll": 1, "mega_bowl": 1, "turbo_freeze": 0}
+	boosters = {"tray_reroll": 1, "mega_bowl": 0, "turbo_freeze": 0}
 	unlocked_skins = ["classic_red"]
 	equipped_skin = "classic_red"
 

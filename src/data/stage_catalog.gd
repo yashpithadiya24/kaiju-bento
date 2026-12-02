@@ -14,7 +14,7 @@ const STAGES: Array[Dictionary] = [
 		"knockback_per_100_fp": 9.0,
 		"hazard_type": "road_stomp",
 		"hazard_interval": 18.0,
-		"coin_reward": 100,
+		"coin_reward": 80,
 	},
 	{
 		"stage_id": 2,
@@ -28,7 +28,7 @@ const STAGES: Array[Dictionary] = [
 		"knockback_per_100_fp": 8.5,
 		"hazard_type": "road_stomp",
 		"hazard_interval": 15.0,
-		"coin_reward": 150,
+		"coin_reward": 120,
 	},
 	{
 		"stage_id": 3,
@@ -42,7 +42,7 @@ const STAGES: Array[Dictionary] = [
 		"knockback_per_100_fp": 8.0,
 		"hazard_type": "freeze_cell",
 		"hazard_interval": 15.0,
-		"coin_reward": 220,
+		"coin_reward": 175,
 	},
 	{
 		"stage_id": 4,
@@ -56,7 +56,7 @@ const STAGES: Array[Dictionary] = [
 		"knockback_per_100_fp": 7.5,
 		"hazard_type": "freeze_cell",
 		"hazard_interval": 13.0,
-		"coin_reward": 300,
+		"coin_reward": 240,
 	},
 	{
 		"stage_id": 5,
@@ -70,7 +70,7 @@ const STAGES: Array[Dictionary] = [
 		"knockback_per_100_fp": 7.5,
 		"hazard_type": "magma_sprint",
 		"hazard_interval": 14.0,
-		"coin_reward": 400,
+		"coin_reward": 320,
 	},
 	{
 		"stage_id": 6,
@@ -84,7 +84,7 @@ const STAGES: Array[Dictionary] = [
 		"knockback_per_100_fp": 7.0,
 		"hazard_type": "magma_sprint",
 		"hazard_interval": 12.0,
-		"coin_reward": 550,
+		"coin_reward": 440,
 	},
 ]
 

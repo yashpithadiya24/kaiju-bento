@@ -111,14 +111,14 @@ func apply_booster(booster_id: String) -> Dictionary:
 			tray = _tray_gen.deal_tray(board)
 			return {"applied": true, "type": "tray_reroll", "tray_refilled": true}
 		"mega_bowl":
-			var fp: int = int(round(260.0 * cannon_power_mult))
+			var fp: int = int(round(160.0 * cannon_power_mult))
 			fullness = minf(target_fullness, fullness + float(fp))
 			distance = minf(max_distance, distance + (float(fp) / 100.0) * knockback_per_100_fp)
 			if fullness >= target_fullness: state = RunState.VICTORY
 			return {"applied": true, "type": "mega_bowl", "total_firepower": fp, "lines_cleared": 2, "state": state}
 		"turbo_freeze":
-			freeze_chase_remaining = 8.0
-			return {"applied": true, "type": "turbo_freeze", "duration": 8.0}
+			freeze_chase_remaining = 4.5
+			return {"applied": true, "type": "turbo_freeze", "duration": 4.5}
 		_:
 			return {"applied": false}
 

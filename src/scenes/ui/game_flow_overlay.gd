@@ -94,6 +94,7 @@ func show_pause(stage_id: int = 1) -> void:
 	_dim_bg.color = Color(0.05, 0.07, 0.13, 0.84); visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	_add_label("PAUSED", 46, Color(1.0, 0.86, 0.30, 1.0))
 	_add_label("STAGE %d  •  ESC / P TO RESUME" % stage_id, 22, Color(0.45, 0.92, 1.0, 1.0))
+	_add_label("KEYS: [1-3] Pick Piece  •  [WASD / Arrows] Move  •  [Space / Enter] Place  •  [P] Pause  •  [M] Mute", 16, Color(0.68, 0.86, 0.96, 0.92))
 	_add_button("RESUME", Color(0.20, 0.68, 0.42, 1.0)).pressed.connect(func() -> void: resume_requested.emit())
 	_add_button("RESTART STAGE", Color(0.24, 0.48, 0.78, 1.0)).pressed.connect(func() -> void: retry_requested.emit(stage_id))
 	_add_button("STAGE MAP", Color(0.30, 0.34, 0.44, 1.0)).pressed.connect(func() -> void: map_requested.emit())

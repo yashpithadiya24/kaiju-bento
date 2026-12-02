@@ -40,9 +40,9 @@ static func _test_onboarding_and_hud_mute(t: RefCounted) -> void:
 	t.assert_false(hint.is_hint_active(), "Hint dismisses permanently after first move")
 
 	t.assert_true(hv.mute_button != null, "HighwayViewport mounts mid-gameplay mute button")
-	t.assert_eq(hv.mute_button.text, "SFX ON", "Mute button displays SFX ON when unmuted")
+	t.assert_false(hv.is_muted_display(), "Mute icon display starts unmuted")
 	hv.mute_button_pressed.emit()
 	t.assert_true(audio.is_muted(), "Mid-gameplay mute button mutes AudioHapticsManager")
-	t.assert_eq(hv.mute_button.text, "MUTED", "Mute button updates label to MUTED")
+	t.assert_true(hv.is_muted_display(), "Mute icon display updates to muted")
 
 	main_node.free()

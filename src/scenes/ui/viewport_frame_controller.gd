@@ -65,6 +65,9 @@ func apply_responsive_layout(
 				top_panel.size_flags_stretch_ratio = 4.8 if landscape else 4.0
 			if bottom_panel != null:
 				bottom_panel.size_flags_stretch_ratio = 5.2 if landscape else 6.0
+		var pc_hint: Control = root_split.get_node_or_null("BottomBentoPanel/BentoMargin/BentoLayout/PcControlsHint") as Control
+		if pc_hint != null:
+			pc_hint.visible = landscape
 
 	var extra_x: int = LANDSCAPE_SIDE_MARGIN if landscape else 0
 	if safe_margin != null:

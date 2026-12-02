@@ -44,22 +44,15 @@ static func add_victory_double_button(content: VBoxContainer, earned: int, can_d
 
 static func add_defeat_revive_buttons(
 	content: VBoxContainer,
-	session: CampaignSession,
+	_session: CampaignSession,
 	can_revive: bool,
 	on_ad: Callable,
-	on_coins: Callable
+	_on_coins: Callable
 ) -> void:
 	if content == null or not can_revive:
 		return
 	var ad_btn: Button = _make_btn(content, "▶ Watch Ad: Refresh Board", Color(0.20, 0.62, 0.44, 1.0), 70.0, 24)
 	ad_btn.pressed.connect(func() -> void: on_ad.call())
-
-	var can_afford: bool = session != null and session.coins >= MonetizationController.REVIVE_COIN_COST
-	var coin_col: Color = Color(0.88, 0.52, 0.16, 1.0) if can_afford else Color(0.22, 0.25, 0.32, 0.85)
-	var coin_btn: Button = _make_btn(content, "REFRESH (%d COINS)" % MonetizationController.REVIVE_COIN_COST, coin_col, 66.0, 22)
-	coin_btn.disabled = not can_afford
-	if can_afford:
-		coin_btn.pressed.connect(func() -> void: on_coins.call())
 
 
 static func add_endless_map_button(content: VBoxContainer, session: CampaignSession, on_endless: Callable) -> void:

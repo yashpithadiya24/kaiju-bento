@@ -87,6 +87,15 @@ func request_store_reward(reward_kind: String, item_id: String, on_result: Calla
 	return platform.request_rewarded_ad()
 
 
+func request_midgame_booster_ad(booster_id: String, on_result: Callable) -> bool:
+	if platform == null or StoreCatalog.get_booster_info(booster_id).is_empty():
+		return false
+	_pending_mode = "midgame_booster"
+	_pending_item_id = booster_id
+	_pending_action = on_result
+	return platform.request_rewarded_ad()
+
+
 func purchase_revive_with_coins() -> bool:
 	if _revive_used_this_run or session == null or not session.spend_coins(REVIVE_COIN_COST):
 		return false
@@ -158,6 +167,10 @@ func _on_ad_finished(ad_type: String, rewarded: bool) -> void:
 			_save_session()
 			reward_granted.emit("store_booster", 1)
 		if cb.is_valid(): cb.call(ok_b)
+	elif mode == "midgame_booster" and ad_type == "rewarded" and rewarded:
+		_rewarded_watched_on_screen = true
+		reward_granted.emit("midgame_booster", 1)
+		if cb.is_valid(): cb.call(true)
 	elif cb.is_valid():
 		cb.call(false)
 

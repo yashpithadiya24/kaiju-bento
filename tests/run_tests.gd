@@ -31,6 +31,7 @@ const TestPcAndQaPolishScript := preload("res://tests/unit/test_pc_and_qa_polish
 const TestStoreAndBoostersScript := preload("res://tests/unit/test_store_and_boosters.gd")
 const TestArcade25dJuiceScript := preload("res://tests/unit/test_arcade_25d_juice.gd")
 const TestPhase8TitleAndAudioScript := preload("res://tests/unit/test_phase8_title_and_audio.gd")
+const TestPhase85PolishScript := preload("res://tests/unit/test_phase85_polish.gd")
 
 
 func _initialize() -> void:
@@ -68,6 +69,7 @@ func _initialize() -> void:
 	TestStoreAndBoostersScript.run(t)
 	TestArcade25dJuiceScript.run(t)
 	TestPhase8TitleAndAudioScript.run(t)
+	TestPhase85PolishScript.run(t)
 
 	print("---------------------------------------")
 	print(t.summary())

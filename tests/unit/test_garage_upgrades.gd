@@ -23,13 +23,13 @@ static func _test_upgrade_catalog_and_session(t: RefCounted) -> void:
 	var fail_res: Dictionary = session.purchase_upgrade("cannon_power")
 	t.assert_false(bool(fail_res["purchased"]), "Purchase fails with insufficient coins")
 
-	session.record_victory(1, 0.60) # +100 coins
+	session.record_victory(1, 0.60) # +80 coins
 	t.assert_true(session.can_purchase_upgrade("cannon_power"), "Stage 1 payout affords Level 1 upgrade")
 	var ok_res: Dictionary = session.purchase_upgrade("cannon_power")
 	t.assert_true(bool(ok_res["purchased"]), "Cannon Power Lv 1 purchase succeeds")
 	t.assert_eq(session.get_upgrade_level("cannon_power"), 1, "Cannon Power advances to Lv 1")
-	t.assert_eq(session.coins, 20, "80 coins deducted, leaving 20 coins")
-	t.assert_false(session.can_purchase_upgrade("broth_heat"), "20 coins cannot buy another upgrade")
+	t.assert_eq(session.coins, 0, "80 coins deducted, leaving 0 coins")
+	t.assert_false(session.can_purchase_upgrade("broth_heat"), "0 coins cannot buy another upgrade")
 
 	var mods: Dictionary = session.get_upgrade_modifiers()
 	t.assert_true(absf(float(mods["cannon_power_mult"]) - 1.18) < 0.001, "Lv 1 Cannon Power gives 1.18x multiplier")

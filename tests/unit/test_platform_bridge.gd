@@ -89,7 +89,7 @@ static func _test_cloud_session_and_sdk_mute(t: RefCounted) -> void:
 	var sess_b: CampaignSession = CampaignSession.new()
 	t.assert_true(pb.load_session_from_cloud(sess_b), "load_session_from_cloud restores CampaignSession")
 	t.assert_eq(sess_b.unlocked_stage, 2, "Cloud load restores unlocked_stage == 2")
-	t.assert_eq(sess_b.coins, 20, "Cloud load restores remaining coins == 20")
+	t.assert_eq(sess_b.coins, 0, "Cloud load restores remaining coins == 0")
 	t.assert_eq(sess_b.get_upgrade_level("cannon_power"), 1, "Cloud load restores cannon_power level 1")
 	pb.free()
 

@@ -21,9 +21,9 @@ static func _test_campaign_session(t: RefCounted) -> void:
 	t.assert_false(session.is_stage_unlocked(2), "Stage 2 starts locked")
 
 	var s1: Dictionary = session.record_victory(1, 0.70)
-	t.assert_eq(int(s1["coins_earned"]), 100, "Stage 1 victory pays 100 coins")
+	t.assert_eq(int(s1["coins_earned"]), 80, "Stage 1 victory pays 80 coins")
 	t.assert_eq(int(s1["stars"]), 3, "High remaining distance (>=0.55) earns 3 stars")
-	t.assert_eq(session.coins, 100, "Session coins update to 100")
+	t.assert_eq(session.coins, 80, "Session coins update to 80")
 	t.assert_true(session.is_stage_unlocked(2), "Stage 1 victory unlocks Stage 2")
 	t.assert_eq(int(s1["next_stage_id"]), 2, "Stage 1 next_stage_id is 2")
 
@@ -64,7 +64,7 @@ static func _test_full_stage_flow_loop(t: RefCounted) -> void:
 	t.assert_eq(overlay.get_screen_state(), GameFlowOverlay.ScreenState.VICTORY, "Victory shows VICTORY modal")
 	t.assert_true(overlay.visible, "Overlay visible on VICTORY")
 	t.assert_false(bus.chase_active, "Chase paused on VICTORY")
-	t.assert_eq(session.coins, 100, "Victory awards Stage 1 coins")
+	t.assert_eq(session.coins, 80, "Victory awards Stage 1 coins")
 	t.assert_true(session.is_stage_unlocked(2), "Victory unlocks Stage 2")
 
 	# Simulate DEFEAT transition + retry

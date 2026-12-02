@@ -92,11 +92,10 @@ static func _populate_upgrades(content: VBoxContainer, session: CampaignSession,
 
 static func _populate_boosters(content: VBoxContainer, session: CampaignSession, callbacks: Dictionary) -> void:
 	var on_buy: Callable = callbacks.get("on_buy_booster", Callable()) as Callable
-	var on_ad: Callable = callbacks.get("on_ad_booster", Callable()) as Callable
 	for bid: String in StoreCatalog.get_booster_ids():
 		var info: Dictionary = StoreCatalog.get_booster_info(bid)
 		var owned: int = session.get_booster_count(bid)
-		var cost: int = int(info.get("cost", 60))
+		var cost: int = int(info.get("cost", 100))
 		var row: HBoxContainer = _make_row(content)
 		var badge: StoreIconBadge = StoreIconBadge.new()
 		badge.setup(str(info.get("icon", "reroll")), info.get("color", Color.WHITE) as Color)
@@ -108,18 +107,13 @@ static func _populate_boosters(content: VBoxContainer, session: CampaignSession,
 
 		var actions: VBoxContainer = _make_actions_col(row)
 		var can_buy: bool = session.coins >= cost
-		var buy_btn: Button = _make_btn(actions, "BUY (%d)" % cost, Color(0.94, 0.56, 0.16, 1.0) if can_buy else Color(0.24, 0.27, 0.34, 0.88), 44.0, 18)
+		var buy_btn: Button = _make_btn(actions, "BUY (%d)" % cost, Color(0.94, 0.56, 0.16, 1.0) if can_buy else Color(0.24, 0.27, 0.34, 0.88), 48.0, 18)
 		buy_btn.disabled = not can_buy
 		if can_buy:
 			var cap_bid: String = bid
 			buy_btn.pressed.connect(func() -> void:
 				if on_buy.is_valid(): on_buy.call(cap_bid)
 			)
-		var ad_btn: Button = _make_btn(actions, "▶ WATCH AD: +1 FREE", Color(0.20, 0.62, 0.44, 1.0), 40.0, 15)
-		var cap_ad_bid: String = bid
-		ad_btn.pressed.connect(func() -> void:
-			if on_ad.is_valid(): on_ad.call(cap_ad_bid)
-		)
 
 
 static func _populate_skins(content: VBoxContainer, session: CampaignSession, callbacks: Dictionary) -> void:
